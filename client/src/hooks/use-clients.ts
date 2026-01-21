@@ -44,3 +44,21 @@ export function useDeleteClient() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [api.clients.list.path] }),
   });
 }
+
+export function useUpdateClient() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...data }: { id: number } & Partial<InsertClient>) => {
+      const url = buildUrl(api.clients.update.path, { id });
+      const res = await fetch(url, {
+        method: api.clients.update.method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Failed to update client");
+      return api.clients.update.responses[200].parse(await res.json());
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [api.clients.list.path] }),
+  });
+}

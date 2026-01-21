@@ -9,7 +9,7 @@ import Clients from "@/pages/Clients";
 import Products from "@/pages/Products";
 import Invoices from "@/pages/Invoices";
 import Expenses from "@/pages/Expenses";
-import Layout from "@/components/Layout";
+import { Layout } from "@/components/Layout";
 
 function Router() {
   return (
