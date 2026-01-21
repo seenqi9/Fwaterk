@@ -1,0 +1,121 @@
+import { ReactNode } from "react";
+import { Link, useLocation } from "wouter";
+import { useAuth } from "@/hooks/use-auth";
+import { 
+  LayoutDashboard, 
+  Users, 
+  Package, 
+  Receipt, 
+  Wallet, 
+  LogOut,
+  Menu,
+  X
+} from "lucide-react";
+import { useState } from "react";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+interface LayoutProps {
+  children: ReactNode;
+}
+
+export function Layout({ children }: LayoutProps) {
+  const [location] = useLocation();
+  const { user, logout } = useAuth();
+  const [isMobileOpen, setIsMobileOpen] = useState(false);
+
+  const navItems = [
+    { href: "/", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/invoices", label: "Invoices", icon: Receipt },
+    { href: "/clients", label: "Clients", icon: Users },
+    { href: "/products", label: "Products", icon: Package },
+    { href: "/expenses", label: "Expenses", icon: Wallet },
+  ];
+
+  const NavContent = () => (
+    <div className="flex flex-col h-full">
+      <div className="p-6 border-b border-border/50">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-primary/60 flex items-center justify-center shadow-lg shadow-primary/20">
+            <Receipt className="text-white w-6 h-6" />
+          </div>
+          <span className="font-display font-bold text-xl tracking-tight">VomClone</span>
+        </div>
+      </div>
+
+      <nav className="flex-1 py-6 px-3 space-y-1">
+        {navItems.map((item) => {
+          const isActive = location === item.href;
+          return (
+            <Link key={item.href} href={item.href} className={cn(
+              "flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group",
+              isActive 
+                ? "bg-primary text-primary-foreground shadow-md shadow-primary/25" 
+                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            )}>
+              <item.icon className={cn("w-5 h-5", isActive ? "text-white" : "text-muted-foreground group-hover:text-foreground")} />
+              <span className="font-medium">{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className="p-4 border-t border-border/50">
+        <div className="flex items-center gap-3 mb-4 px-2">
+          <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
+            {user?.firstName?.[0] || 'U'}
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold truncate">{user?.firstName} {user?.lastName}</p>
+            <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+          </div>
+        </div>
+        <Button 
+          variant="outline" 
+          className="w-full justify-start gap-2 text-red-600 hover:text-red-700 hover:bg-red-50 border-red-100"
+          onClick={() => logout()}
+        >
+          <LogOut className="w-4 h-4" />
+          Sign Out
+        </Button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-gray-50/50 flex">
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:block w-72 bg-card border-r border-border h-screen sticky top-0 overflow-y-auto">
+        <NavContent />
+      </aside>
+
+      {/* Mobile Header */}
+      <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-card border-b border-border flex items-center justify-between px-4 z-40">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+            <Receipt className="text-white w-5 h-5" />
+          </div>
+          <span className="font-display font-bold text-lg">VomClone</span>
+        </div>
+        <Sheet open={isMobileOpen} onOpenChange={setIsMobileOpen}>
+          <SheetTrigger asChild>
+            <Button variant="ghost" size="icon">
+              <Menu className="w-6 h-6" />
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="p-0 w-72">
+            <NavContent />
+          </SheetContent>
+        </Sheet>
+      </div>
+
+      {/* Main Content */}
+      <main className="flex-1 pt-16 lg:pt-0 overflow-x-hidden">
+        <div className="container mx-auto p-4 md:p-8 max-w-7xl animate-in fade-in duration-500">
+          {children}
+        </div>
+      </main>
+    </div>
+  );
+}

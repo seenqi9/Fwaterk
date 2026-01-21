@@ -1,0 +1,72 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { api, buildUrl } from "@shared/routes";
+import { type InsertInvoice, type CreateInvoiceRequest } from "@shared/schema";
+
+export function useInvoices() {
+  return useQuery({
+    queryKey: [api.invoices.list.path],
+    queryFn: async () => {
+      const res = await fetch(api.invoices.list.path, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch invoices");
+      return api.invoices.list.responses[200].parse(await res.json());
+    },
+  });
+}
+
+export function useInvoice(id: number) {
+  return useQuery({
+    queryKey: [api.invoices.get.path, id],
+    queryFn: async () => {
+      const url = buildUrl(api.invoices.get.path, { id });
+      const res = await fetch(url, { credentials: "include" });
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error("Failed to fetch invoice");
+      return api.invoices.get.responses[200].parse(await res.json());
+    },
+    enabled: !!id,
+  });
+}
+
+export function useCreateInvoice() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: CreateInvoiceRequest) => {
+      const res = await fetch(api.invoices.create.path, {
+        method: api.invoices.create.method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+        credentials: "include",
+      });
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.message || "Failed to create invoice");
+      }
+      return api.invoices.create.responses[201].parse(await res.json());
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.invoices.list.path] });
+      queryClient.invalidateQueries({ queryKey: [api.dashboard.stats.path] });
+    },
+  });
+}
+
+export function useUpdateInvoiceStatus() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, status }: { id: number; status: "DRAFT" | "SENT" | "PAID" | "OVERDUE" | "CANCELLED" }) => {
+      const url = buildUrl(api.invoices.updateStatus.path, { id });
+      const res = await fetch(url, {
+        method: api.invoices.updateStatus.method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Failed to update status");
+      return api.invoices.updateStatus.responses[200].parse(await res.json());
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.invoices.list.path] });
+      queryClient.invalidateQueries({ queryKey: [api.dashboard.stats.path] });
+    },
+  });
+}

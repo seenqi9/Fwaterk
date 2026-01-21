@@ -1,38 +1,196 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import {
+  clients, products, invoices, invoiceItems, expenses,
+  type Client, type InsertClient,
+  type Product, type InsertProduct,
+  type Invoice, type InsertInvoice, type InvoiceWithClient,
+  type InvoiceItem, type InsertInvoiceItem,
+  type Expense, type InsertExpense
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, desc, sql } from "drizzle-orm";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  // Clients
+  getClients(userId: string): Promise<Client[]>;
+  getClient(id: number): Promise<Client | undefined>;
+  createClient(client: InsertClient & { userId: string }): Promise<Client>;
+  updateClient(id: number, client: Partial<InsertClient>): Promise<Client | undefined>;
+  deleteClient(id: number): Promise<void>;
+
+  // Products
+  getProducts(userId: string): Promise<Product[]>;
+  getProduct(id: number): Promise<Product | undefined>;
+  createProduct(product: InsertProduct & { userId: string }): Promise<Product>;
+  deleteProduct(id: number): Promise<void>;
+
+  // Invoices
+  getInvoices(userId: string): Promise<(Invoice & { client: Client })[]>;
+  getInvoice(id: number): Promise<(Invoice & { client: Client, items: InvoiceItem[] }) | undefined>;
+  createInvoice(
+    invoice: InsertInvoice & { userId: string },
+    items: Omit<InsertInvoiceItem, "invoiceId">[]
+  ): Promise<Invoice>;
+  updateInvoiceStatus(id: number, status: string): Promise<Invoice | undefined>;
+
+  // Expenses
+  getExpenses(userId: string): Promise<Expense[]>;
+  createExpense(expense: InsertExpense & { userId: string }): Promise<Expense>;
+  deleteExpense(id: number): Promise<void>;
+
+  // Dashboard
+  getDashboardStats(userId: string): Promise<{
+    totalRevenue: number;
+    totalExpenses: number;
+    netProfit: number;
+    invoiceCount: number;
+  }>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
+export class DatabaseStorage implements IStorage {
+  // Clients
+  async getClients(userId: string): Promise<Client[]> {
+    return await db.select().from(clients).where(eq(clients.userId, userId));
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getClient(id: number): Promise<Client | undefined> {
+    const [client] = await db.select().from(clients).where(eq(clients.id, id));
+    return client;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async createClient(client: InsertClient & { userId: string }): Promise<Client> {
+    const [newClient] = await db.insert(clients).values(client).returning();
+    return newClient;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async updateClient(id: number, update: Partial<InsertClient>): Promise<Client | undefined> {
+    const [updated] = await db.update(clients).set(update).where(eq(clients.id, id)).returning();
+    return updated;
+  }
+
+  async deleteClient(id: number): Promise<void> {
+    await db.delete(clients).where(eq(clients.id, id));
+  }
+
+  // Products
+  async getProducts(userId: string): Promise<Product[]> {
+    return await db.select().from(products).where(eq(products.userId, userId));
+  }
+
+  async getProduct(id: number): Promise<Product | undefined> {
+    const [product] = await db.select().from(products).where(eq(products.id, id));
+    return product;
+  }
+
+  async createProduct(product: InsertProduct & { userId: string }): Promise<Product> {
+    const [newProduct] = await db.insert(products).values(product).returning();
+    return newProduct;
+  }
+
+  async deleteProduct(id: number): Promise<void> {
+    await db.delete(products).where(eq(products.id, id));
+  }
+
+  // Invoices
+  async getInvoices(userId: string): Promise<(Invoice & { client: Client })[]> {
+    const result = await db.query.invoices.findMany({
+      where: eq(invoices.userId, userId),
+      with: {
+        client: true
+      },
+      orderBy: [desc(invoices.date)]
+    });
+    return result;
+  }
+
+  async getInvoice(id: number): Promise<(Invoice & { client: Client, items: InvoiceItem[] }) | undefined> {
+    const result = await db.query.invoices.findFirst({
+      where: eq(invoices.id, id),
+      with: {
+        client: true,
+        items: true
+      }
+    });
+    return result;
+  }
+
+  async createInvoice(
+    invoiceData: InsertInvoice & { userId: string },
+    itemsData: Omit<InsertInvoiceItem, "invoiceId">[]
+  ): Promise<Invoice> {
+    return await db.transaction(async (tx) => {
+      const [invoice] = await tx.insert(invoices).values(invoiceData).returning();
+
+      if (itemsData.length > 0) {
+        await tx.insert(invoiceItems).values(
+          itemsData.map(item => ({ ...item, invoiceId: invoice.id }))
+        );
+      }
+      return invoice;
+    });
+  }
+
+  async updateInvoiceStatus(id: number, status: string): Promise<Invoice | undefined> {
+    const [updated] = await db.update(invoices)
+      .set({ status })
+      .where(eq(invoices.id, id))
+      .returning();
+    return updated;
+  }
+
+  // Expenses
+  async getExpenses(userId: string): Promise<Expense[]> {
+    return await db.select().from(expenses)
+      .where(eq(expenses.userId, userId))
+      .orderBy(desc(expenses.date));
+  }
+
+  async createExpense(expense: InsertExpense & { userId: string }): Promise<Expense> {
+    const [newExpense] = await db.insert(expenses).values(expense).returning();
+    return newExpense;
+  }
+
+  async deleteExpense(id: number): Promise<void> {
+    await db.delete(expenses).where(eq(expenses.id, id));
+  }
+
+  // Dashboard
+  async getDashboardStats(userId: string): Promise<{
+    totalRevenue: number;
+    totalExpenses: number;
+    netProfit: number;
+    invoiceCount: number;
+  }> {
+    const paidRevenueResult = await db.select({
+      total: sql<string>`sum(${invoices.totalAmount})`
+    })
+    .from(invoices)
+    .where(sql`${invoices.userId} = ${userId} AND ${invoices.status} = 'PAID'`);
+
+    const totalRevenue = Number(paidRevenueResult[0]?.total || 0);
+
+    const expensesResult = await db.select({
+      total: sql<string>`sum(${expenses.amount})`
+    })
+    .from(expenses)
+    .where(eq(expenses.userId, userId));
+    
+    const totalExpenses = Number(expensesResult[0]?.total || 0);
+    
+    const invoiceCountResult = await db.select({
+      count: sql<number>`count(*)`
+    })
+    .from(invoices)
+    .where(eq(invoices.userId, userId));
+
+    const invoiceCount = Number(invoiceCountResult[0]?.count || 0);
+
+    return {
+      totalRevenue,
+      totalExpenses,
+      netProfit: totalRevenue - totalExpenses,
+      invoiceCount
+    };
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

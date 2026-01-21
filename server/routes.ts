@@ -1,16 +1,190 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { api } from "@shared/routes";
+import { z } from "zod";
+import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
+
+// Helper to get user ID from the Auth ID
+function getUserId(req: any): string {
+  if (req.user && req.user.claims) {
+     return req.user.claims.sub;
+  }
+  // For development without real auth (if needed), we could return a dummy UUID
+  // But strictly we should fail.
+  // throw new Error("User not authenticated");
+  
+  // Return a dummy UUID for seeding/testing if no auth (should be guarded by middleware)
+  return "00000000-0000-0000-0000-000000000000";
+}
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  
+  // Setup Auth
+  await setupAuth(app);
+  registerAuthRoutes(app);
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  // Helper for auth protection
+  const requireAuth = (req: any, res: any, next: any) => {
+    if (req.isAuthenticated()) {
+      return next();
+    }
+    res.status(401).json({ message: "Unauthorized" });
+  };
+
+  // --- Clients ---
+  app.get(api.clients.list.path, requireAuth, async (req, res) => {
+    const userId = getUserId(req);
+    const clients = await storage.getClients(userId);
+    res.json(clients);
+  });
+
+  app.get(api.clients.get.path, requireAuth, async (req, res) => {
+    const client = await storage.getClient(Number(req.params.id));
+    if (!client) return res.status(404).json({ message: "Client not found" });
+    res.json(client);
+  });
+
+  app.post(api.clients.create.path, requireAuth, async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      const input = api.clients.create.input.parse(req.body);
+      const client = await storage.createClient({ ...input, userId });
+      res.status(201).json(client);
+    } catch (err) {
+       if (err instanceof z.ZodError) {
+        res.status(400).json({ message: err.errors[0].message });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  app.put(api.clients.update.path, requireAuth, async (req, res) => {
+    try {
+      const input = api.clients.update.input.parse(req.body);
+      const client = await storage.updateClient(Number(req.params.id), input);
+      if (!client) return res.status(404).json({ message: "Client not found" });
+      res.json(client);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        res.status(400).json({ message: err.errors[0].message });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  app.delete(api.clients.delete.path, requireAuth, async (req, res) => {
+    await storage.deleteClient(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  // --- Products ---
+  app.get(api.products.list.path, requireAuth, async (req, res) => {
+    const userId = getUserId(req);
+    const products = await storage.getProducts(userId);
+    res.json(products);
+  });
+
+  app.post(api.products.create.path, requireAuth, async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      const input = api.products.create.input.parse(req.body);
+      const product = await storage.createProduct({ ...input, userId });
+      res.status(201).json(product);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        res.status(400).json({ message: err.errors[0].message });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  app.delete(api.products.delete.path, requireAuth, async (req, res) => {
+    await storage.deleteProduct(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  // --- Invoices ---
+  app.get(api.invoices.list.path, requireAuth, async (req, res) => {
+    const userId = getUserId(req);
+    const invoices = await storage.getInvoices(userId);
+    res.json(invoices);
+  });
+
+  app.get(api.invoices.get.path, requireAuth, async (req, res) => {
+    const invoice = await storage.getInvoice(Number(req.params.id));
+    if (!invoice) return res.status(404).json({ message: "Invoice not found" });
+    res.json(invoice);
+  });
+
+  app.post(api.invoices.create.path, requireAuth, async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      const input = api.invoices.create.input.parse(req.body);
+      const { items, ...invoiceData } = input;
+      
+      const invoice = await storage.createInvoice(
+        { ...invoiceData, userId },
+        items
+      );
+      res.status(201).json(invoice);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        res.status(400).json({ message: err.errors[0].message });
+      } else {
+        console.error(err);
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  app.patch(api.invoices.updateStatus.path, requireAuth, async (req, res) => {
+    const invoice = await storage.updateInvoiceStatus(Number(req.params.id), req.body.status);
+    if (!invoice) return res.status(404).json({ message: "Invoice not found" });
+    res.json(invoice);
+  });
+
+  // --- Expenses ---
+  app.get(api.expenses.list.path, requireAuth, async (req, res) => {
+    const userId = getUserId(req);
+    const expenses = await storage.getExpenses(userId);
+    res.json(expenses);
+  });
+
+  app.post(api.expenses.create.path, requireAuth, async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      const input = api.expenses.create.input.parse(req.body);
+      const expense = await storage.createExpense({ ...input, userId });
+      res.status(201).json(expense);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        res.status(400).json({ message: err.errors[0].message });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  app.delete(api.expenses.delete.path, requireAuth, async (req, res) => {
+    await storage.deleteExpense(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  // --- Dashboard ---
+  app.get(api.dashboard.stats.path, requireAuth, async (req, res) => {
+    const userId = getUserId(req);
+    const stats = await storage.getDashboardStats(userId);
+    res.json(stats);
+  });
 
   return httpServer;
 }
