@@ -99,11 +99,20 @@ export default function Invoices() {
   });
 
   const onSubmit = (data: InvoiceFormValues) => {
+    console.log("Submitting invoice data:", data);
     createInvoice.mutate(data, {
       onSuccess: () => {
         toast({ title: "نجاح", description: "تم إنشاء الفاتورة بنجاح" });
         setIsDialogOpen(false);
         form.reset();
+      },
+      onError: (error) => {
+        console.error("Submission error:", error);
+        toast({ 
+          title: "خطأ", 
+          description: "حدث خطأ أثناء حفظ الفاتورة. تأكد من إدخال جميع البيانات بشكل صحيح.",
+          variant: "destructive" 
+        });
       }
     });
   };
@@ -144,7 +153,7 @@ export default function Invoices() {
               <p className="text-xl">رقم: {selectedInvoice?.invoiceNumber}</p>
             </div>
             <div className="text-left">
-               <h2 className="text-2xl font-bold">VomClone</h2>
+               <h2 className="text-2xl font-bold">فواتيرك</h2>
                <p>المملكة العربية السعودية</p>
             </div>
           </div>
@@ -201,7 +210,7 @@ export default function Invoices() {
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="text-right">
-          <h1 className="text-3xl font-display font-bold text-foreground">فواتيرك</h1>
+          <h1 className="text-3xl font-display font-bold text-foreground">الفواتير</h1>
           <p className="text-muted-foreground mt-1">إنشاء وإدارة فواتير المبيعات الخاصة بك.</p>
         </div>
         
@@ -365,6 +374,11 @@ export default function Invoices() {
                 <DialogFooter className="flex-row-reverse gap-2">
                   <Button type="submit" disabled={createInvoice.isPending}>حفظ الفاتورة</Button>
                   <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>إلغاء</Button>
+                  {Object.keys(form.formState.errors).length > 0 && (
+                    <div className="text-red-500 text-xs mt-2 text-right">
+                      يرجى التحقق من صحة البيانات المدخلة
+                    </div>
+                  )}
                 </DialogFooter>
               </form>
             </Form>

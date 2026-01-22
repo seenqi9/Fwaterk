@@ -29,7 +29,7 @@ export function Layout({ children }: LayoutProps) {
 
   const navItems = [
     { href: "/", label: "لوحة التحكم", icon: LayoutDashboard },
-    { href: "/invoices", label: "فواتيرك", icon: Receipt },
+    { href: "/invoices", label: "الفواتير", icon: Receipt },
     { href: "/clients", label: "العملاء", icon: Users },
     { href: "/products", label: "المخزون والمنتجات", icon: Boxes },
     { href: "/expenses", label: "المصروفات", icon: Wallet },
@@ -43,7 +43,7 @@ export function Layout({ children }: LayoutProps) {
           <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-primary/60 flex items-center justify-center shadow-lg shadow-primary/20">
             <Receipt className="text-white w-6 h-6" />
           </div>
-          <span className="font-display font-bold text-xl tracking-tight">فوم كلون</span>
+          <span className="font-display font-bold text-xl tracking-tight">فواتيرك</span>
         </div>
       </div>
 
@@ -98,7 +98,7 @@ export function Layout({ children }: LayoutProps) {
           <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
             <Receipt className="text-white w-5 h-5" />
           </div>
-          <span className="font-display font-bold text-lg">فوم كلون</span>
+          <span className="font-display font-bold text-lg">فواتيرك</span>
         </div>
         <Sheet open={isMobileOpen} onOpenChange={setIsMobileOpen}>
           <SheetTrigger asChild>
