@@ -9,7 +9,7 @@ export * from "./models/auth";
 // Clients
 export const clients = pgTable("clients", {
   id: serial("id").primaryKey(),
-  userId: text("user_id").notNull(), // Link to Replit Auth user (string ID)
+  userId: text("user_id").notNull(), 
   name: text("name").notNull(),
   email: text("email"),
   phone: text("phone"),
@@ -25,6 +25,7 @@ export const products = pgTable("products", {
   name: text("name").notNull(),
   description: text("description"),
   price: numeric("price").notNull(),
+  stockQuantity: integer("stock_quantity").default(0).notNull(),
 });
 
 export const insertProductSchema = createInsertSchema(products).omit({ id: true, userId: true });
@@ -47,7 +48,7 @@ export const insertInvoiceSchema = createInsertSchema(invoices).omit({ id: true,
 export const invoiceItems = pgTable("invoice_items", {
   id: serial("id").primaryKey(),
   invoiceId: integer("invoice_id").notNull(),
-  productId: integer("product_id"), // Optional: can be a custom item
+  productId: integer("product_id"), 
   description: text("description").notNull(),
   quantity: integer("quantity").default(1).notNull(),
   price: numeric("price").notNull(),
@@ -66,7 +67,6 @@ export const expenses = pgTable("expenses", {
 });
 
 export const insertExpenseSchema = createInsertSchema(expenses).omit({ id: true, userId: true });
-
 
 // Relations
 export const clientsRelations = relations(clients, ({ one, many }) => ({
@@ -108,7 +108,6 @@ export type InsertInvoiceItem = z.infer<typeof insertInvoiceItemSchema>;
 export type Expense = typeof expenses.$inferSelect;
 export type InsertExpense = z.infer<typeof insertExpenseSchema>;
 
-// Complex types for API
 export type CreateInvoiceRequest = InsertInvoice & {
   items: Omit<InsertInvoiceItem, "invoiceId">[];
 };

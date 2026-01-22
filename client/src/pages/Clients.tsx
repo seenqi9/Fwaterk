@@ -28,7 +28,7 @@ import {
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertClientSchema } from "@shared/schema";
-import { Form, FormControl,FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -56,7 +56,7 @@ export default function Clients() {
     if (editingClient) {
       updateClient.mutate({ id: editingClient.id, ...data }, {
         onSuccess: () => {
-          toast({ title: "Success", description: "Client updated successfully" });
+          toast({ title: "نجاح", description: "تم تحديث العميل بنجاح" });
           setIsDialogOpen(false);
           setEditingClient(null);
           form.reset();
@@ -65,7 +65,7 @@ export default function Clients() {
     } else {
       createClient.mutate(data, {
         onSuccess: () => {
-          toast({ title: "Success", description: "Client created successfully" });
+          toast({ title: "نجاح", description: "تم إضافة العميل بنجاح" });
           setIsDialogOpen(false);
           form.reset();
         }
@@ -79,11 +79,11 @@ export default function Clients() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" dir="rtl">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-display font-bold text-foreground">Clients</h1>
-          <p className="text-muted-foreground mt-1">Manage your customer database.</p>
+        <div className="text-right">
+          <h1 className="text-3xl font-display font-bold text-foreground">العملاء</h1>
+          <p className="text-muted-foreground mt-1">إدارة قاعدة بيانات العملاء الخاصة بك.</p>
         </div>
         
         <Dialog open={isDialogOpen} onOpenChange={(open) => {
@@ -96,12 +96,12 @@ export default function Clients() {
           <DialogTrigger asChild>
             <Button className="gap-2 shadow-lg shadow-primary/20">
               <Plus className="w-4 h-4" />
-              Add Client
+              إضافة عميل
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px]">
+          <DialogContent className="sm:max-w-[425px]" dir="rtl">
             <DialogHeader>
-              <DialogTitle>{editingClient ? "Edit Client" : "Add New Client"}</DialogTitle>
+              <DialogTitle className="text-right">{editingClient ? "تعديل عميل" : "إضافة عميل جديد"}</DialogTitle>
             </DialogHeader>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -109,10 +109,10 @@ export default function Clients() {
                   control={form.control}
                   name="name"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Name</FormLabel>
+                    <FormItem className="text-right">
+                      <FormLabel>الاسم</FormLabel>
                       <FormControl>
-                        <Input placeholder="Acme Corp" {...field} />
+                        <Input placeholder="شركة المثال" {...field} className="text-right" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -122,10 +122,10 @@ export default function Clients() {
                   control={form.control}
                   name="email"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Email</FormLabel>
+                    <FormItem className="text-right">
+                      <FormLabel>البريد الإلكتروني</FormLabel>
                       <FormControl>
-                        <Input type="email" placeholder="contact@acme.com" {...field} value={field.value || ''} />
+                        <Input type="email" placeholder="contact@example.com" {...field} value={field.value || ''} className="text-right" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -135,10 +135,10 @@ export default function Clients() {
                   control={form.control}
                   name="phone"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Phone</FormLabel>
+                    <FormItem className="text-right">
+                      <FormLabel>رقم الهاتف</FormLabel>
                       <FormControl>
-                        <Input placeholder="+966..." {...field} value={field.value || ''} />
+                        <Input placeholder="+966..." {...field} value={field.value || ''} className="text-right" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -148,18 +148,18 @@ export default function Clients() {
                   control={form.control}
                   name="address"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Address</FormLabel>
+                    <FormItem className="text-right">
+                      <FormLabel>العنوان</FormLabel>
                       <FormControl>
-                        <Input placeholder="Riyadh, Saudi Arabia" {...field} value={field.value || ''} />
+                        <Input placeholder="الرياض، المملكة العربية السعودية" {...field} value={field.value || ''} className="text-right" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-                <DialogFooter className="pt-4">
+                <DialogFooter className="pt-4 flex-row-reverse">
                   <Button type="submit" className="w-full" disabled={createClient.isPending || updateClient.isPending}>
-                    {editingClient ? "Update Client" : "Save Client"}
+                    {editingClient ? "تحديث العميل" : "حفظ العميل"}
                   </Button>
                 </DialogFooter>
               </form>
@@ -169,10 +169,10 @@ export default function Clients() {
       </div>
 
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
         <Input 
-          className="pl-10 bg-card border-border/50 max-w-md" 
-          placeholder="Search by name or email..." 
+          className="pr-10 bg-card border-border/50 max-w-md text-right" 
+          placeholder="بحث بالاسم أو البريد الإلكتروني..." 
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -187,53 +187,53 @@ export default function Clients() {
           <Table>
             <TableHeader className="bg-muted/50">
               <TableRow>
-                <TableHead>Client</TableHead>
-                <TableHead>Contact</TableHead>
-                <TableHead>Address</TableHead>
+                <TableHead className="text-right">العميل</TableHead>
+                <TableHead className="text-right">التواصل</TableHead>
+                <TableHead className="text-right">العنوان</TableHead>
                 <TableHead className="w-[100px]"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredClients?.map((client) => (
                 <TableRow key={client.id} className="hover:bg-muted/30 transition-colors group">
-                  <TableCell>
-                    <div className="flex items-center gap-3">
+                  <TableCell className="text-right">
+                    <div className="flex items-center gap-3 flex-row-reverse">
                       <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
                         {client.name[0]}
                       </div>
                       <span className="font-semibold">{client.name}</span>
                     </div>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="text-right">
                     <div className="space-y-1">
                       {client.email && (
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground justify-end">
+                          <span>{client.email}</span>
                           <Mail className="w-3 h-3" />
-                          {client.email}
                         </div>
                       )}
                       {client.phone && (
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground justify-end">
+                          <span>{client.phone}</span>
                           <Phone className="w-3 h-3" />
-                          {client.phone}
                         </div>
                       )}
                     </div>
                   </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <TableCell className="text-right">
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground justify-end">
+                      <span>{client.address || "غير متوفر"}</span>
                       <MapPin className="w-3 h-3" />
-                      {client.address || "N/A"}
                     </div>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="text-left">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 transition-opacity">
                           <MoreHorizontal className="w-4 h-4" />
                         </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
+                      <DropdownMenuContent align="end" dir="rtl">
                         <DropdownMenuItem onClick={() => {
                           setEditingClient(client);
                           form.reset({
@@ -243,20 +243,20 @@ export default function Clients() {
                             address: client.address || "",
                           });
                           setIsDialogOpen(true);
-                        }}>
-                          <Pencil className="w-4 h-4 mr-2" />
-                          Edit
+                        }} className="text-right">
+                          <Pencil className="w-4 h-4 ml-2" />
+                          تعديل
                         </DropdownMenuItem>
                         <DropdownMenuItem 
-                          className="text-red-600 focus:text-red-600"
+                          className="text-red-600 focus:text-red-600 text-right"
                           onClick={() => {
-                            if (confirm("Are you sure you want to delete this client?")) {
+                            if (confirm("هل أنت متأكد من حذف هذا العميل؟")) {
                               deleteClient.mutate(client.id);
                             }
                           }}
                         >
-                          <Trash2 className="w-4 h-4 mr-2" />
-                          Delete
+                          <Trash2 className="w-4 h-4 ml-2" />
+                          حذف
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -266,7 +266,7 @@ export default function Clients() {
               {filteredClients?.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={4} className="h-32 text-center text-muted-foreground">
-                    No clients found.
+                    لا يوجد عملاء.
                   </TableCell>
                 </TableRow>
               )}

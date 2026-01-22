@@ -9,6 +9,7 @@ import Clients from "@/pages/Clients";
 import Products from "@/pages/Products";
 import Invoices from "@/pages/Invoices";
 import Expenses from "@/pages/Expenses";
+import UsersPage from "@/pages/Users";
 import { Layout } from "@/components/Layout";
 
 function Router() {
@@ -20,6 +21,7 @@ function Router() {
         <Route path="/products" component={Products}/>
         <Route path="/invoices" component={Invoices}/>
         <Route path="/expenses" component={Expenses}/>
+        <Route path="/users" component={UsersPage}/>
         {/* Fallback to 404 */}
         <Route component={NotFound} />
       </Switch>

@@ -18,7 +18,7 @@ import {
   DialogTrigger,
   DialogFooter
 } from "@/components/ui/dialog";
-import { Plus, Search, Package, Trash2, Tag } from "lucide-react";
+import { Plus, Search, Package, Trash2, Tag, Boxes } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertProductSchema } from "@shared/schema";
@@ -41,13 +41,14 @@ export default function Products() {
       name: "",
       description: "",
       price: "",
+      stockQuantity: 0,
     },
   });
 
   const onSubmit = (data: any) => {
     createProduct.mutate(data, {
       onSuccess: () => {
-        toast({ title: "Success", description: "Product added successfully" });
+        toast({ title: "نجاح", description: "تم إضافة المنتج بنجاح" });
         setIsDialogOpen(false);
         form.reset();
       }
@@ -59,23 +60,23 @@ export default function Products() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" dir="rtl">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-display font-bold text-foreground">Products & Services</h1>
-          <p className="text-muted-foreground mt-1">Define your catalog for quick invoicing.</p>
+        <div className="text-right">
+          <h1 className="text-3xl font-display font-bold text-foreground">المخزون والمنتجات</h1>
+          <p className="text-muted-foreground mt-1">إدارة المخزون وقائمة الخدمات والمنتجات الخاصة بك.</p>
         </div>
         
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button className="gap-2 shadow-lg shadow-primary/20">
               <Plus className="w-4 h-4" />
-              Add Product
+              إضافة منتج/خدمة
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px]">
+          <DialogContent className="sm:max-w-[425px]" dir="rtl">
             <DialogHeader>
-              <DialogTitle>Add New Item</DialogTitle>
+              <DialogTitle className="text-right">إضافة بند جديد</DialogTitle>
             </DialogHeader>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -83,10 +84,10 @@ export default function Products() {
                   control={form.control}
                   name="name"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Item Name</FormLabel>
+                    <FormItem className="text-right">
+                      <FormLabel>اسم البند</FormLabel>
                       <FormControl>
-                        <Input placeholder="Service or product name" {...field} />
+                        <Input placeholder="اسم الخدمة أو المنتج" {...field} className="text-right" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -96,12 +97,12 @@ export default function Products() {
                   control={form.control}
                   name="description"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Description</FormLabel>
+                    <FormItem className="text-right">
+                      <FormLabel>الوصف</FormLabel>
                       <FormControl>
                         <Textarea 
-                          placeholder="Provide more details..." 
-                          className="resize-none"
+                          placeholder="تفاصيل إضافية..." 
+                          className="resize-none text-right"
                           {...field} 
                           value={field.value || ''} 
                         />
@@ -110,22 +111,37 @@ export default function Products() {
                     </FormItem>
                   )}
                 />
-                <FormField
-                  control={form.control}
-                  name="price"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Unit Price ($)</FormLabel>
-                      <FormControl>
-                        <Input type="number" step="0.01" placeholder="0.00" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <DialogFooter className="pt-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="price"
+                    render={({ field }) => (
+                      <FormItem className="text-right">
+                        <FormLabel>سعر الوحدة (ر.س)</FormLabel>
+                        <FormControl>
+                          <Input type="number" step="0.01" placeholder="0.00" {...field} className="text-right" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="stockQuantity"
+                    render={({ field }) => (
+                      <FormItem className="text-right">
+                        <FormLabel>الكمية في المخزون</FormLabel>
+                        <FormControl>
+                          <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value))} className="text-right" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                <DialogFooter className="pt-4 flex-row-reverse">
                   <Button type="submit" className="w-full" disabled={createProduct.isPending}>
-                    Save Item
+                    حفظ البند
                   </Button>
                 </DialogFooter>
               </form>
@@ -135,10 +151,10 @@ export default function Products() {
       </div>
 
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
         <Input 
-          className="pl-10 bg-card border-border/50 max-w-md" 
-          placeholder="Search items..." 
+          className="pr-10 bg-card border-border/50 max-w-md text-right" 
+          placeholder="بحث عن بند..." 
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -153,36 +169,45 @@ export default function Products() {
           <Table>
             <TableHeader className="bg-muted/50">
               <TableRow>
-                <TableHead>Item</TableHead>
-                <TableHead>Description</TableHead>
-                <TableHead className="text-right">Price</TableHead>
+                <TableHead className="text-right">البند</TableHead>
+                <TableHead className="text-right">الوصف</TableHead>
+                <TableHead className="text-center">المخزون</TableHead>
+                <TableHead className="text-left">السعر</TableHead>
                 <TableHead className="w-[80px]"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredProducts?.map((product) => (
                 <TableRow key={product.id} className="hover:bg-muted/30 transition-colors group">
-                  <TableCell>
-                    <div className="flex items-center gap-3">
+                  <TableCell className="text-right">
+                    <div className="flex items-center gap-3 flex-row-reverse">
                       <div className="w-10 h-10 rounded-xl bg-orange-50 flex items-center justify-center text-orange-600">
                         <Package className="w-5 h-5" />
                       </div>
                       <span className="font-semibold">{product.name}</span>
                     </div>
                   </TableCell>
-                  <TableCell className="text-sm text-muted-foreground max-w-xs truncate">
-                    {product.description || "No description"}
+                  <TableCell className="text-right text-sm text-muted-foreground max-w-xs truncate">
+                    {product.description || "لا يوجد وصف"}
                   </TableCell>
-                  <TableCell className="text-right font-bold">
-                    ${Number(product.price).toFixed(2)}
+                  <TableCell className="text-center">
+                    <span className={cn(
+                      "px-2 py-1 rounded-full text-xs font-bold",
+                      (product.stockQuantity || 0) > 10 ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+                    )}>
+                      {product.stockQuantity || 0}
+                    </span>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="text-left font-bold">
+                    {Number(product.price).toFixed(2)} ر.س
+                  </TableCell>
+                  <TableCell className="text-right">
                     <Button 
                       variant="ghost" 
                       size="icon" 
                       className="text-red-500 hover:text-red-600 hover:bg-red-50"
                       onClick={() => {
-                        if (confirm("Delete this item?")) {
+                        if (confirm("حذف هذا البند؟")) {
                           deleteProduct.mutate(product.id);
                         }
                       }}
@@ -194,8 +219,8 @@ export default function Products() {
               ))}
               {filteredProducts?.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={4} className="h-32 text-center text-muted-foreground">
-                    No items in catalog.
+                  <TableCell colSpan={5} className="h-32 text-center text-muted-foreground">
+                    لا توجد بنود في القائمة.
                   </TableCell>
                 </TableRow>
               )}

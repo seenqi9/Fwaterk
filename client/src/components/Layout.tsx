@@ -9,7 +9,9 @@ import {
   Wallet, 
   LogOut,
   Menu,
-  X
+  X,
+  UserCog,
+  Boxes
 } from "lucide-react";
 import { useState } from "react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -29,8 +31,9 @@ export function Layout({ children }: LayoutProps) {
     { href: "/", label: "لوحة التحكم", icon: LayoutDashboard },
     { href: "/invoices", label: "الفواتير", icon: Receipt },
     { href: "/clients", label: "العملاء", icon: Users },
-    { href: "/products", label: "المنتجات والخدمات", icon: Package },
+    { href: "/products", label: "المخزون والمنتجات", icon: Boxes },
     { href: "/expenses", label: "المصروفات", icon: Wallet },
+    { href: "/users", label: "المستخدمين", icon: UserCog },
   ];
 
   const NavContent = () => (
@@ -102,7 +105,7 @@ export function Layout({ children }: LayoutProps) {
             <Button variant="ghost" size="icon">
               <Menu className="w-6 h-6" />
             </Button>
-          </Trigger>
+          </SheetTrigger>
           <SheetContent side="right" className="p-0 w-72">
             <NavContent />
           </SheetContent>

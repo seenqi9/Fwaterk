@@ -36,14 +36,14 @@ export default function Expenses() {
   const deleteExpense = useDeleteExpense();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-  const categories = ["Rent", "Utilities", "Payroll", "Software", "Marketing", "Travel", "Supplies", "Other"];
+  const categories = ["إيجار", "مرافق", "رواتب", "برمجيات", "تسويق", "سفر", "مستلزمات", "أخرى"];
 
   const form = useForm({
     resolver: zodResolver(insertExpenseSchema),
     defaultValues: {
       description: "",
       amount: "",
-      category: "Other",
+      category: "أخرى",
       date: new Date().toISOString().split('T')[0],
     },
   });
@@ -51,7 +51,7 @@ export default function Expenses() {
   const onSubmit = (data: any) => {
     createExpense.mutate(data, {
       onSuccess: () => {
-        toast({ title: "Success", description: "Expense recorded" });
+        toast({ title: "نجاح", description: "تم تسجيل المصروف" });
         setIsDialogOpen(false);
         form.reset();
       }
@@ -64,23 +64,23 @@ export default function Expenses() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" dir="rtl">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-display font-bold text-foreground">Expenses</h1>
-          <p className="text-muted-foreground mt-1">Track your business spending.</p>
+        <div className="text-right">
+          <h1 className="text-3xl font-display font-bold text-foreground">المصروفات</h1>
+          <p className="text-muted-foreground mt-1">تتبع مصروفات عملك.</p>
         </div>
         
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button className="gap-2 shadow-lg shadow-primary/20">
               <Plus className="w-4 h-4" />
-              Add Expense
+              إضافة مصروف
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px]">
+          <DialogContent className="sm:max-w-[425px]" dir="rtl">
             <DialogHeader>
-              <DialogTitle>Record New Expense</DialogTitle>
+              <DialogTitle className="text-right">تسجيل مصروف جديد</DialogTitle>
             </DialogHeader>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -88,10 +88,10 @@ export default function Expenses() {
                   control={form.control}
                   name="description"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Description</FormLabel>
+                    <FormItem className="text-right">
+                      <FormLabel>الوصف</FormLabel>
                       <FormControl>
-                        <Input placeholder="Office supplies, rent, etc." {...field} />
+                        <Input placeholder="أدوات مكتبية، إيجار، إلخ." {...field} className="text-right" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -102,10 +102,10 @@ export default function Expenses() {
                     control={form.control}
                     name="amount"
                     render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Amount ($)</FormLabel>
+                      <FormItem className="text-right">
+                        <FormLabel>المبلغ (ر.س)</FormLabel>
                         <FormControl>
-                          <Input type="number" step="0.01" placeholder="0.00" {...field} />
+                          <Input type="number" step="0.01" placeholder="0.00" {...field} className="text-right" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -115,15 +115,15 @@ export default function Expenses() {
                     control={form.control}
                     name="category"
                     render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Category</FormLabel>
+                      <FormItem className="text-right">
+                        <FormLabel>الفئة</FormLabel>
                         <Select onValueChange={field.onChange} defaultValue={field.value}>
                           <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select category" />
+                            <SelectTrigger dir="rtl">
+                              <SelectValue placeholder="اختر الفئة" />
                             </SelectTrigger>
                           </FormControl>
-                          <SelectContent>
+                          <SelectContent dir="rtl">
                             {categories.map(cat => (
                               <SelectItem key={cat} value={cat}>{cat}</SelectItem>
                             ))}
@@ -138,18 +138,18 @@ export default function Expenses() {
                   control={form.control}
                   name="date"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Date</FormLabel>
+                    <FormItem className="text-right">
+                      <FormLabel>التاريخ</FormLabel>
                       <FormControl>
-                        <Input type="date" {...field} />
+                        <Input type="date" {...field} className="text-right" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-                <DialogFooter className="pt-4">
+                <DialogFooter className="pt-4 flex-row-reverse">
                   <Button type="submit" className="w-full" disabled={createExpense.isPending}>
-                    Save Expense
+                    حفظ المصروف
                   </Button>
                 </DialogFooter>
               </form>
@@ -167,37 +167,36 @@ export default function Expenses() {
           <Table>
             <TableHeader className="bg-muted/50">
               <TableRow>
-                <TableHead>Description</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
+                <TableHead className="text-right">الوصف</TableHead>
+                <TableHead className="text-right">الفئة</TableHead>
+                <TableHead className="text-right">التاريخ</TableHead>
+                <TableHead className="text-left">المبلغ</TableHead>
                 <TableHead className="w-[80px]"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredExpenses?.map((expense) => (
                 <TableRow key={expense.id} className="hover:bg-muted/30 transition-colors group">
-                  <TableCell className="font-medium">
+                  <TableCell className="text-right font-medium">
                     {expense.description}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="text-right">
                     <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground bg-muted px-2 py-1 rounded-md border border-border/50">
                       {expense.category}
                     </span>
                   </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
+                  <TableCell className="text-right text-sm text-muted-foreground">
                     {format(new Date(expense.date), "MMM d, yyyy")}
                   </TableCell>
-                  <TableCell className="text-right font-bold text-red-600">
-                    -${Number(expense.amount).toFixed(2)}
+                  <TableCell className="text-left font-bold text-red-600">
+                    -{Number(expense.amount).toFixed(2)} ر.س
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="text-right">
                     <Button 
-                      variant="ghost" 
-                      size="icon" 
+                      variant="ghost" size="icon" 
                       className="text-red-500 hover:text-red-600 hover:bg-red-50"
                       onClick={() => {
-                        if (confirm("Delete this record?")) {
+                        if (confirm("حذف هذا السجل؟")) {
                           deleteExpense.mutate(expense.id);
                         }
                       }}
@@ -210,7 +209,7 @@ export default function Expenses() {
               {filteredExpenses?.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={5} className="h-32 text-center text-muted-foreground">
-                    No expenses recorded.
+                    لا يوجد مصروفات مسجلة.
                   </TableCell>
                 </TableRow>
               )}
