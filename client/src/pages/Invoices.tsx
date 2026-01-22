@@ -451,7 +451,7 @@ export default function Invoices() {
                           <MoreHorizontal className="w-4 h-4" />
                         </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="start" dir="rtl">
+                      <DropdownMenuContent align="start">
                         <DropdownMenuItem className="text-right">
                           <FileText className="w-4 h-4 ml-2" /> عرض التفاصيل
                         </DropdownMenuItem>

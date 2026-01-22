@@ -29,7 +29,7 @@ export function Layout({ children }: LayoutProps) {
 
   const navItems = [
     { href: "/", label: "لوحة التحكم", icon: LayoutDashboard },
-    { href: "/invoices", label: "الفواتير", icon: Receipt },
+    { href: "/invoices", label: "فواتيرك", icon: Receipt },
     { href: "/clients", label: "العملاء", icon: Users },
     { href: "/products", label: "المخزون والمنتجات", icon: Boxes },
     { href: "/expenses", label: "المصروفات", icon: Wallet },
