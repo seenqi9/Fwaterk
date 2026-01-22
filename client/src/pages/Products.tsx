@@ -18,7 +18,7 @@ import {
   DialogTrigger,
   DialogFooter
 } from "@/components/ui/dialog";
-import { Plus, Search, Package, Trash2, Tag, Boxes } from "lucide-react";
+import { Plus, Search, Package, Trash2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertProductSchema } from "@shared/schema";
@@ -26,6 +26,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 
 export default function Products() {
   const { data: products, isLoading } = useProducts();
@@ -46,11 +47,20 @@ export default function Products() {
   });
 
   const onSubmit = (data: any) => {
+    console.log("Submitting product data:", data);
     createProduct.mutate(data, {
       onSuccess: () => {
         toast({ title: "نجاح", description: "تم إضافة المنتج بنجاح" });
         setIsDialogOpen(false);
         form.reset();
+      },
+      onError: (err) => {
+        console.error("Product submission error:", err);
+        toast({ 
+          title: "خطأ", 
+          description: "فشل حفظ المنتج. تأكد من إدخال جميع البيانات.",
+          variant: "destructive"
+        });
       }
     });
   };
@@ -132,7 +142,7 @@ export default function Products() {
                       <FormItem className="text-right">
                         <FormLabel>الكمية في المخزون</FormLabel>
                         <FormControl>
-                          <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value))} className="text-right" />
+                          <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value) || 0)} className="text-right" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -143,6 +153,11 @@ export default function Products() {
                   <Button type="submit" className="w-full" disabled={createProduct.isPending}>
                     حفظ البند
                   </Button>
+                  {Object.keys(form.formState.errors).length > 0 && (
+                    <div className="text-red-500 text-xs mt-2 text-right w-full">
+                      يرجى التحقق من صحة البيانات المدخلة
+                    </div>
+                  )}
                 </DialogFooter>
               </form>
             </Form>

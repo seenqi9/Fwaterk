@@ -85,7 +85,7 @@ export default function Invoices() {
   const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(invoiceFormSchema),
     defaultValues: {
-      clientId: 0,
+      clientId: undefined as any,
       invoiceNumber: `INV-${Date.now().toString().slice(-6)}`,
       date: new Date().toISOString().split('T')[0],
       dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
@@ -374,11 +374,6 @@ export default function Invoices() {
                 <DialogFooter className="flex-row-reverse gap-2">
                   <Button type="submit" disabled={createInvoice.isPending}>حفظ الفاتورة</Button>
                   <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>إلغاء</Button>
-                  {Object.keys(form.formState.errors).length > 0 && (
-                    <div className="text-red-500 text-xs mt-2 text-right">
-                      يرجى التحقق من صحة البيانات المدخلة
-                    </div>
-                  )}
                 </DialogFooter>
               </form>
             </Form>
