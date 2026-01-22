@@ -49,6 +49,8 @@ const invoiceFormSchema = insertInvoiceSchema.extend({
   }))
 });
 
+type InvoiceFormValues = z.infer<typeof invoiceFormSchema>;
+
 export default function Invoices() {
   const { data: invoices, isLoading } = useInvoices();
   const { data: clients } = useClients();
@@ -59,7 +61,7 @@ export default function Invoices() {
   const createInvoice = useCreateInvoice();
   const { toast } = useToast();
 
-  const form = useForm({
+  const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(invoiceFormSchema),
     defaultValues: {
       clientId: 0,
@@ -75,7 +77,7 @@ export default function Invoices() {
     name: "items"
   });
 
-  const onSubmit = (data: any) => {
+  const onSubmit = (data: InvoiceFormValues) => {
     createInvoice.mutate(data, {
       onSuccess: () => {
         toast({ title: "نجاح", description: "تم إنشاء الفاتورة بنجاح" });
