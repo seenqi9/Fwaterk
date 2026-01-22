@@ -129,7 +129,7 @@ export class DatabaseStorage implements IStorage {
     });
   }
 
-  async updateInvoiceStatus(id: number, status: string): Promise<Invoice | undefined> {
+  async updateInvoiceStatus(id: number, status: "DRAFT" | "SENT" | "PAID" | "OVERDUE" | "CANCELLED"): Promise<Invoice | undefined> {
     const [updated] = await db.update(invoices)
       .set({ status })
       .where(eq(invoices.id, id))

@@ -236,7 +236,12 @@ export default function Clients() {
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onClick={() => {
                           setEditingClient(client);
-                          form.reset(client);
+                          form.reset({
+                            name: client.name,
+                            email: client.email || "",
+                            phone: client.phone || "",
+                            address: client.address || "",
+                          });
                           setIsDialogOpen(true);
                         }}>
                           <Pencil className="w-4 h-4 mr-2" />

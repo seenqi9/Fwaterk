@@ -26,21 +26,21 @@ export function Layout({ children }: LayoutProps) {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
   const navItems = [
-    { href: "/", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/invoices", label: "Invoices", icon: Receipt },
-    { href: "/clients", label: "Clients", icon: Users },
-    { href: "/products", label: "Products", icon: Package },
-    { href: "/expenses", label: "Expenses", icon: Wallet },
+    { href: "/", label: "لوحة التحكم", icon: LayoutDashboard },
+    { href: "/invoices", label: "الفواتير", icon: Receipt },
+    { href: "/clients", label: "العملاء", icon: Users },
+    { href: "/products", label: "المنتجات والخدمات", icon: Package },
+    { href: "/expenses", label: "المصروفات", icon: Wallet },
   ];
 
   const NavContent = () => (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full" dir="rtl">
       <div className="p-6 border-b border-border/50">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-primary/60 flex items-center justify-center shadow-lg shadow-primary/20">
             <Receipt className="text-white w-6 h-6" />
           </div>
-          <span className="font-display font-bold text-xl tracking-tight">VomClone</span>
+          <span className="font-display font-bold text-xl tracking-tight">فوم كلون</span>
         </div>
       </div>
 
@@ -54,7 +54,7 @@ export function Layout({ children }: LayoutProps) {
                 ? "bg-primary text-primary-foreground shadow-md shadow-primary/25" 
                 : "text-muted-foreground hover:bg-muted hover:text-foreground"
             )}>
-              <item.icon className={cn("w-5 h-5", isActive ? "text-white" : "text-muted-foreground group-hover:text-foreground")} />
+              <item.icon className={cn("w-5 h-5 ml-3", isActive ? "text-white" : "text-muted-foreground group-hover:text-foreground")} />
               <span className="font-medium">{item.label}</span>
             </Link>
           );
@@ -67,51 +67,50 @@ export function Layout({ children }: LayoutProps) {
             {user?.firstName?.[0] || 'U'}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold truncate">{user?.firstName} {user?.lastName}</p>
-            <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+            <p className="text-sm font-semibold truncate text-right">{user?.firstName} {user?.lastName}</p>
+            <p className="text-xs text-muted-foreground truncate text-right">{user?.email}</p>
           </div>
         </div>
-        <Button 
-          variant="outline" 
-          className="w-full justify-start gap-2 text-red-600 hover:text-red-700 hover:bg-red-50 border-red-100"
+        <button 
+          className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-md border border-red-100 text-red-600 hover:text-red-700 hover:bg-red-50 transition-colors"
           onClick={() => logout()}
         >
-          <LogOut className="w-4 h-4" />
-          Sign Out
-        </Button>
+          <LogOut className="w-4 h-4 ml-2" />
+          <span>تسجيل الخروج</span>
+        </button>
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-gray-50/50 flex">
+    <div className="min-h-screen bg-gray-50/50 flex flex-row-reverse" dir="rtl">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-72 bg-card border-r border-border h-screen sticky top-0 overflow-y-auto">
+      <aside className="hidden lg:block w-72 bg-card border-l border-border h-screen sticky top-0 overflow-y-auto">
         <NavContent />
       </aside>
 
       {/* Mobile Header */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-card border-b border-border flex items-center justify-between px-4 z-40">
+      <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-card border-b border-border flex flex-row-reverse items-center justify-between px-4 z-40" dir="rtl">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
             <Receipt className="text-white w-5 h-5" />
           </div>
-          <span className="font-display font-bold text-lg">VomClone</span>
+          <span className="font-display font-bold text-lg">فوم كلون</span>
         </div>
         <Sheet open={isMobileOpen} onOpenChange={setIsMobileOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon">
               <Menu className="w-6 h-6" />
             </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="p-0 w-72">
+          </Trigger>
+          <SheetContent side="right" className="p-0 w-72">
             <NavContent />
           </SheetContent>
         </Sheet>
       </div>
 
       {/* Main Content */}
-      <main className="flex-1 pt-16 lg:pt-0 overflow-x-hidden">
+      <main className="flex-1 pt-16 lg:pt-0 overflow-x-hidden text-right">
         <div className="container mx-auto p-4 md:p-8 max-w-7xl animate-in fade-in duration-500">
           {children}
         </div>

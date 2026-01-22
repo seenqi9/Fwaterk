@@ -1,0 +1,79 @@
+# VomClone - Invoice Management System
+
+## Overview
+
+VomClone is a professional invoice and business management application built with a modern full-stack architecture. It provides comprehensive functionality for managing clients, products, invoices, and expenses with a clean, data-dense dashboard interface. The application uses Replit Auth for authentication and PostgreSQL for data persistence.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React 18 with TypeScript
+- **Routing**: Wouter for lightweight client-side routing
+- **State Management**: TanStack React Query for server state management and caching
+- **UI Components**: shadcn/ui component library built on Radix UI primitives
+- **Styling**: Tailwind CSS with CSS variables for theming
+- **Forms**: React Hook Form with Zod validation integration
+- **Charts**: Recharts for dashboard analytics visualization
+
+### Backend Architecture
+- **Runtime**: Node.js with Express.js
+- **Language**: TypeScript with ES modules
+- **API Design**: RESTful endpoints defined in `shared/routes.ts` with Zod schemas for validation
+- **Authentication**: Replit Auth integration with OpenID Connect, Passport.js for session management
+- **Session Storage**: PostgreSQL-backed sessions via connect-pg-simple
+
+### Data Layer
+- **Database**: PostgreSQL
+- **ORM**: Drizzle ORM with type-safe schema definitions
+- **Schema Location**: `shared/schema.ts` for business entities, `shared/models/auth.ts` for auth tables
+- **Migrations**: Drizzle Kit with `db:push` command for schema synchronization
+
+### Project Structure
+```
+├── client/               # React frontend application
+│   └── src/
+│       ├── components/   # UI components (shadcn/ui + custom)
+│       ├── hooks/        # Custom React hooks for data fetching
+│       ├── pages/        # Route page components
+│       └── lib/          # Utility functions and query client
+├── server/               # Express backend
+│   ├── routes.ts         # API route handlers
+│   ├── storage.ts        # Database access layer
+│   └── replit_integrations/auth/  # Replit Auth integration
+└── shared/               # Shared code between client/server
+    ├── schema.ts         # Drizzle database schemas
+    ├── routes.ts         # API route definitions with Zod schemas
+    └── models/auth.ts    # Auth-related database tables
+```
+
+### Build System
+- **Development**: Vite dev server with HMR, tsx for server execution
+- **Production**: Vite builds frontend to `dist/public`, esbuild bundles server to `dist/index.cjs`
+- **Path Aliases**: `@/` maps to client/src, `@shared/` maps to shared directory
+
+### Authentication Flow
+- Replit Auth via OpenID Connect handles user authentication
+- Sessions stored in PostgreSQL `sessions` table
+- User data synced to `users` table on login
+- All API routes protected by `requireAuth` middleware
+
+## External Dependencies
+
+### Database
+- **PostgreSQL**: Primary database, connection via `DATABASE_URL` environment variable
+- **Required Tables**: `sessions` (mandatory for Replit Auth), `users` (mandatory for Replit Auth), plus business tables (clients, products, invoices, invoice_items, expenses)
+
+### Authentication
+- **Replit Auth**: OpenID Connect provider at `https://replit.com/oidc`
+- **Required Environment Variables**: `DATABASE_URL`, `SESSION_SECRET`, `REPL_ID`, `ISSUER_URL`
+
+### Third-Party Libraries
+- **UI**: Radix UI primitives, Lucide icons, class-variance-authority
+- **Forms**: react-hook-form, @hookform/resolvers, zod
+- **Data Visualization**: recharts
+- **Date Handling**: date-fns
+- **Fonts**: Cairo (display), Inter (body) via Google Fonts
