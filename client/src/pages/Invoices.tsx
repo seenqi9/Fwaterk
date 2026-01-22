@@ -140,7 +140,7 @@ export default function Invoices() {
                     render={({ field }) => (
                       <FormItem className="text-right">
                         <FormLabel>العميل</FormLabel>
-                        <Select onValueChange={(val) => field.onChange(parseInt(val))}>
+                        <Select onValueChange={(val) => field.onChange(parseInt(val))} value={field.value ? field.value.toString() : ""}>
                           <FormControl>
                             <SelectTrigger dir="rtl">
                               <SelectValue placeholder="اختر العميل" />
@@ -224,7 +224,7 @@ export default function Invoices() {
                                   form.setValue(`items.${index}.description`, prod.name);
                                   form.setValue(`items.${index}.price`, prod.price);
                                 }
-                              }}>
+                              }} value={productField.value ? productField.value.toString() : ""}>
                                 <FormControl>
                                   <SelectTrigger dir="rtl">
                                     <SelectValue placeholder="اختر المنتج" />

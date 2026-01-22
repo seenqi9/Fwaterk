@@ -124,6 +124,17 @@ export class DatabaseStorage implements IStorage {
         await tx.insert(invoiceItems).values(
           itemsData.map(item => ({ ...item, invoiceId: invoice.id }))
         );
+
+        // Update stock levels for each item
+        for (const item of itemsData) {
+          if (item.productId) {
+            await tx.update(products)
+              .set({ 
+                stockQuantity: sql`${products.stockQuantity} - ${item.quantity}` 
+              })
+              .where(eq(products.id, item.productId));
+          }
+        }
       }
       return invoice;
     });
