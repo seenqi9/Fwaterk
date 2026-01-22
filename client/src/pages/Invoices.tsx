@@ -1,7 +1,7 @@
 import { useInvoices, useUpdateInvoiceStatus, useCreateInvoice } from "@/hooks/use-invoices";
 import { useClients } from "@/hooks/use-clients";
 import { useProducts } from "@/hooks/use-products";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { 
   Table, 
@@ -38,6 +38,9 @@ import { insertInvoiceSchema } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { z } from "zod";
+import { useReactToPrint } from "react-to-print";
+import jsPDF from "jspdf";
+import html2canvas from "html2canvas";
 
 // Create a schema that matches what the backend expects for CreateInvoiceRequest
 const invoiceFormSchema = insertInvoiceSchema.extend({
@@ -57,9 +60,27 @@ export default function Invoices() {
   const { data: products } = useProducts();
   const [search, setSearch] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [selectedInvoice, setSelectedInvoice] = useState<any>(null);
+  const printRef = useRef<HTMLDivElement>(null);
   const updateStatus = useUpdateInvoiceStatus();
   const createInvoice = useCreateInvoice();
   const { toast } = useToast();
+
+  const handlePrint = useReactToPrint({
+    content: () => printRef.current,
+  });
+
+  const downloadPDF = async () => {
+    if (!printRef.current) return;
+    const canvas = await html2canvas(printRef.current);
+    const imgData = canvas.toDataURL('image/png');
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const imgProps = pdf.getImageProperties(imgData);
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+    pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+    pdf.save(`invoice-${selectedInvoice?.invoiceNumber}.pdf`);
+  };
 
   const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(invoiceFormSchema),
@@ -114,26 +135,90 @@ export default function Invoices() {
 
   return (
     <div className="space-y-6" dir="rtl">
+      {/* Hidden print area */}
+      <div className="hidden">
+        <div ref={printRef} className="p-8 text-right bg-white text-black min-h-[1000px]" dir="rtl">
+          <div className="flex justify-between items-start mb-12">
+            <div>
+              <h1 className="text-4xl font-bold text-primary mb-2">فاتورة ضريبية</h1>
+              <p className="text-xl">رقم: {selectedInvoice?.invoiceNumber}</p>
+            </div>
+            <div className="text-left">
+               <h2 className="text-2xl font-bold">VomClone</h2>
+               <p>المملكة العربية السعودية</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-8 mb-12">
+            <div>
+              <h3 className="text-lg font-bold border-b mb-2 pb-1">إلى:</h3>
+              <p className="text-xl font-bold">{selectedInvoice?.client?.name}</p>
+              <p>{selectedInvoice?.client?.email}</p>
+              <p>{selectedInvoice?.client?.phone}</p>
+            </div>
+            <div>
+              <h3 className="text-lg font-bold border-b mb-2 pb-1">تفاصيل الفاتورة:</h3>
+              <p>تاريخ الفاتورة: {selectedInvoice?.date && format(new Date(selectedInvoice.date), "yyyy-MM-dd")}</p>
+              <p>تاريخ الاستحقاق: {selectedInvoice?.dueDate && format(new Date(selectedInvoice.dueDate), "yyyy-MM-dd")}</p>
+            </div>
+          </div>
+
+          <table className="w-full mb-12 border-collapse">
+            <thead>
+              <tr className="bg-gray-100 border-b-2 border-primary">
+                <th className="p-3 text-right">الوصف</th>
+                <th className="p-3 text-center">الكمية</th>
+                <th className="p-3 text-left">السعر</th>
+                <th className="p-3 text-left">الإجمالي</th>
+              </tr>
+            </thead>
+            <tbody>
+              {selectedInvoice?.items?.map((item: any, i: number) => (
+                <tr key={i} className="border-b">
+                  <td className="p-3 text-right">{item.description}</td>
+                  <td className="p-3 text-center">{item.quantity}</td>
+                  <td className="p-3 text-left">{Number(item.price).toFixed(2)} ر.س</td>
+                  <td className="p-3 text-left">{(item.quantity * Number(item.price)).toFixed(2)} ر.س</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div className="flex justify-end">
+            <div className="w-64 space-y-2 border-t pt-4">
+              <div className="flex justify-between font-bold text-2xl text-primary">
+                <span>الإجمالي:</span>
+                <span>{Number(selectedInvoice?.totalAmount || 0).toFixed(2)} ر.س</span>
+              </div>
+            </div>
+          </div>
+          
+          <div className="mt-20 text-center text-sm text-gray-500">
+            شكرًا لتعاملكم معنا!
+          </div>
+        </div>
+      </div>
+
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="text-right">
-          <h1 className="text-3xl font-display font-bold text-foreground">الفواتير</h1>
+          <h1 className="text-3xl font-display font-bold text-foreground">فواتيرك</h1>
           <p className="text-muted-foreground mt-1">إنشاء وإدارة فواتير المبيعات الخاصة بك.</p>
         </div>
         
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
-            <Button className="gap-2 shadow-lg shadow-primary/20">
+            <Button className="gap-2 shadow-lg shadow-primary/20 w-full md:w-auto">
               <Plus className="w-4 h-4" />
               فاتورة جديدة
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto" dir="rtl">
+          <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto w-[95vw]" dir="rtl">
             <DialogHeader>
               <DialogTitle className="text-right">إنشاء فاتورة جديدة</DialogTitle>
             </DialogHeader>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <FormField
                     control={form.control}
                     name="clientId"
@@ -171,7 +256,7 @@ export default function Invoices() {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <FormField
                     control={form.control}
                     name="date"
@@ -208,14 +293,14 @@ export default function Invoices() {
                     </Button>
                   </div>
                   {fields.map((field, index) => (
-                    <div key={field.id} className="grid grid-cols-12 gap-2 items-end border-b pb-4">
-                      <div className="col-span-4">
+                    <div key={field.id} className="grid grid-cols-1 md:grid-cols-12 gap-2 items-end border-b pb-4">
+                      <div className="col-span-1 md:col-span-4">
                         <FormField
                           control={form.control}
                           name={`items.${index}.productId`}
                           render={({ field: productField }) => (
                             <FormItem className="text-right">
-                              <FormLabel className={index > 0 ? "sr-only" : ""}>المنتج</FormLabel>
+                              <FormLabel className={index > 0 ? "sr-only md:not-sr-only" : ""}>المنتج</FormLabel>
                               <Select onValueChange={(val) => {
                                 const prodId = parseInt(val);
                                 const prod = products?.find(p => p.id === prodId);
@@ -240,13 +325,13 @@ export default function Invoices() {
                           )}
                         />
                       </div>
-                      <div className="col-span-4">
+                      <div className="col-span-1 md:col-span-4">
                         <FormField
                           control={form.control}
                           name={`items.${index}.description`}
                           render={({ field }) => (
                             <FormItem className="text-right">
-                              <FormLabel className={index > 0 ? "sr-only" : ""}>الوصف</FormLabel>
+                              <FormLabel className={index > 0 ? "sr-only md:not-sr-only" : ""}>الوصف</FormLabel>
                               <FormControl>
                                 <Input {...field} className="text-right" />
                               </FormControl>
@@ -254,13 +339,13 @@ export default function Invoices() {
                           )}
                         />
                       </div>
-                      <div className="col-span-2">
+                      <div className="col-span-1 md:col-span-2">
                         <FormField
                           control={form.control}
                           name={`items.${index}.quantity`}
                           render={({ field }) => (
                             <FormItem className="text-right">
-                              <FormLabel className={index > 0 ? "sr-only" : ""}>الكمية</FormLabel>
+                              <FormLabel className={index > 0 ? "sr-only md:not-sr-only" : ""}>الكمية</FormLabel>
                               <FormControl>
                                 <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value))} className="text-right" />
                               </FormControl>
@@ -299,12 +384,13 @@ export default function Invoices() {
         </div>
       </div>
 
-      <div className="bg-card rounded-2xl border border-border/50 shadow-sm overflow-hidden">
+      <div className="bg-card rounded-2xl border border-border/50 shadow-sm overflow-x-auto">
         {isLoading ? (
           <div className="p-4 space-y-4">
             {[1, 2, 3].map(i => <Skeleton key={i} className="h-12 w-full" />)}
           </div>
         ) : (
+          <div className="min-w-[800px] md:min-w-full">
           <Table>
             <TableHeader className="bg-muted/50">
               <TableRow>
@@ -313,7 +399,7 @@ export default function Invoices() {
                 <TableHead className="text-right">التاريخ</TableHead>
                 <TableHead className="text-right">الحالة</TableHead>
                 <TableHead className="text-left">الإجمالي</TableHead>
-                <TableHead className="w-[80px]"></TableHead>
+                <TableHead className="w-[120px] text-right">الإجراءات</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -336,7 +422,29 @@ export default function Invoices() {
                   <TableCell className="text-left font-bold">
                     {Number(invoice.totalAmount).toFixed(2)} ر.س
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="text-right flex gap-1 justify-end">
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-8 w-8"
+                      onClick={() => {
+                        setSelectedInvoice(invoice);
+                        setTimeout(() => handlePrint(), 100);
+                      }}
+                    >
+                      <Printer className="w-4 h-4" />
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-8 w-8"
+                      onClick={() => {
+                        setSelectedInvoice(invoice);
+                        setTimeout(() => downloadPDF(), 100);
+                      }}
+                    >
+                      <Download className="w-4 h-4" />
+                    </Button>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon" className="h-8 w-8">
@@ -346,12 +454,6 @@ export default function Invoices() {
                       <DropdownMenuContent align="start" dir="rtl">
                         <DropdownMenuItem className="text-right">
                           <FileText className="w-4 h-4 ml-2" /> عرض التفاصيل
-                        </DropdownMenuItem>
-                        <DropdownMenuItem className="text-right">
-                          <Printer className="w-4 h-4 ml-2" /> طباعة
-                        </DropdownMenuItem>
-                        <DropdownMenuItem className="text-right">
-                          <Download className="w-4 h-4 ml-2" /> تحميل PDF
                         </DropdownMenuItem>
                         {invoice.status !== 'PAID' && (
                           <DropdownMenuItem onClick={() => updateStatus.mutate({ id: invoice.id, status: 'PAID' })} className="text-right">
@@ -372,6 +474,7 @@ export default function Invoices() {
               )}
             </TableBody>
           </Table>
+          </div>
         )}
       </div>
     </div>
