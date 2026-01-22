@@ -22,13 +22,14 @@ import {
   DropdownMenuItem, 
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
-import {
+import { 
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
   DialogFooter,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -60,6 +61,8 @@ export default function Invoices() {
   const { data: products } = useProducts();
   const [search, setSearch] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isPartialPaymentOpen, setIsPartialPaymentOpen] = useState(false);
+  const [partialAmount, setPartialAmount] = useState("");
   const [selectedInvoice, setSelectedInvoice] = useState<any>(null);
   const printRef = useRef<HTMLDivElement>(null);
   const updateStatus = useUpdateInvoiceStatus();
@@ -125,6 +128,7 @@ export default function Invoices() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'PAID': return 'bg-green-100 text-green-700 border-green-200';
+      case 'PARTIAL': return 'bg-yellow-100 text-yellow-700 border-yellow-200';
       case 'SENT': return 'bg-blue-100 text-blue-700 border-blue-200';
       case 'OVERDUE': return 'bg-red-100 text-red-700 border-red-200';
       default: return 'bg-gray-100 text-gray-700 border-gray-200';
@@ -134,6 +138,7 @@ export default function Invoices() {
   const getStatusLabel = (status: string) => {
     switch (status) {
       case 'PAID': return 'مدفوعة';
+      case 'PARTIAL': return 'مدفوع جزئيا';
       case 'SENT': return 'مرسلة';
       case 'OVERDUE': return 'متأخرة';
       case 'DRAFT': return 'مسودة';
@@ -443,7 +448,14 @@ export default function Invoices() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-left font-bold">
-                    {Number(invoice.totalAmount).toFixed(2)} ر.س
+                    <div className="flex flex-col items-start">
+                      <span>{Number(invoice.totalAmount).toFixed(2)} ر.س</span>
+                      {Number(invoice.paidAmount || 0) > 0 && Number(invoice.paidAmount) < Number(invoice.totalAmount) && (
+                        <span className="text-xs text-muted-foreground">
+                          المتبقي: {(Number(invoice.totalAmount) - Number(invoice.paidAmount)).toFixed(2)} ر.س
+                        </span>
+                      )}
+                    </div>
                   </TableCell>
                   <TableCell className="text-right flex gap-1 justify-end">
                     <Button 
@@ -483,6 +495,18 @@ export default function Invoices() {
                             تحديد كمدفوعة
                           </DropdownMenuItem>
                         )}
+                        {invoice.status !== 'PAID' && (
+                          <DropdownMenuItem 
+                            onClick={() => {
+                              setSelectedInvoice(invoice);
+                              setPartialAmount("");
+                              setIsPartialPaymentOpen(true);
+                            }} 
+                            className="text-right"
+                          >
+                            دفع جزئي
+                          </DropdownMenuItem>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
@@ -500,6 +524,55 @@ export default function Invoices() {
           </div>
         )}
       </div>
+
+      <Dialog open={isPartialPaymentOpen} onOpenChange={setIsPartialPaymentOpen}>
+        <DialogContent dir="rtl">
+          <DialogHeader>
+            <DialogTitle className="text-right">تسجيل دفع جزئي</DialogTitle>
+            <DialogDescription className="text-right">
+              أدخل المبلغ الذي دفعه العميل للفاتورة رقم {selectedInvoice?.invoiceNumber}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2 text-right">
+              <p className="text-sm font-medium">إجمالي الفاتورة: {Number(selectedInvoice?.totalAmount || 0).toFixed(2)} ر.س</p>
+              <p className="text-sm text-muted-foreground">المبلغ المدفوع حالياً: {Number(selectedInvoice?.paidAmount || 0).toFixed(2)} ر.س</p>
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium block text-right">المبلغ الجديد المدفوع</label>
+              <Input 
+                type="number" 
+                className="text-right" 
+                value={partialAmount} 
+                onChange={(e) => setPartialAmount(e.target.value)}
+                placeholder="0.00"
+              />
+            </div>
+          </div>
+          <DialogFooter className="flex-row-reverse gap-2">
+            <Button 
+              onClick={() => {
+                if (!partialAmount || isNaN(parseFloat(partialAmount))) return;
+                const newPaidAmount = (Number(selectedInvoice.paidAmount || 0) + parseFloat(partialAmount)).toString();
+                const newStatus = Number(newPaidAmount) >= Number(selectedInvoice.totalAmount) ? 'PAID' : 'PARTIAL';
+                updateStatus.mutate({ 
+                  id: selectedInvoice.id, 
+                  status: newStatus,
+                  paidAmount: newPaidAmount
+                } as any, {
+                  onSuccess: () => {
+                    setIsPartialPaymentOpen(false);
+                    toast({ title: "نجاح", description: "تم تحديث مبلغ الدفع" });
+                  }
+                });
+              }}
+            >
+              حفظ الدفعة
+            </Button>
+            <Button variant="outline" onClick={() => setIsPartialPaymentOpen(false)}>إلغاء</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

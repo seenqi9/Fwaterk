@@ -150,7 +150,7 @@ export async function registerRoutes(
   });
 
   app.patch(api.invoices.updateStatus.path, requireAuth, async (req, res) => {
-    const invoice = await storage.updateInvoiceStatus(Number(req.params.id), req.body.status);
+    const invoice = await storage.updateInvoiceStatus(Number(req.params.id), req.body.status, req.body.paidAmount);
     if (!invoice) return res.status(404).json({ message: "Invoice not found" });
     res.json(invoice);
   });

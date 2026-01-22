@@ -30,7 +30,7 @@ export interface IStorage {
     invoice: InsertInvoice & { userId: string },
     items: Omit<InsertInvoiceItem, "invoiceId">[]
   ): Promise<Invoice>;
-  updateInvoiceStatus(id: number, status: string): Promise<Invoice | undefined>;
+  updateInvoiceStatus(id: number, status: string, paidAmount?: string): Promise<Invoice | undefined>;
 
   // Expenses
   getExpenses(userId: string): Promise<Expense[]>;
@@ -140,9 +140,13 @@ export class DatabaseStorage implements IStorage {
     });
   }
 
-  async updateInvoiceStatus(id: number, status: "DRAFT" | "SENT" | "PAID" | "OVERDUE" | "CANCELLED"): Promise<Invoice | undefined> {
+  async updateInvoiceStatus(id: number, status: string, paidAmount?: string): Promise<Invoice | undefined> {
+    const updateData: any = { status };
+    if (paidAmount !== undefined) {
+      updateData.paidAmount = paidAmount;
+    }
     const [updated] = await db.update(invoices)
-      .set({ status })
+      .set(updateData)
       .where(eq(invoices.id, id))
       .returning();
     return updated;
