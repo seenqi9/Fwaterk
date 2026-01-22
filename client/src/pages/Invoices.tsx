@@ -334,13 +334,27 @@ export default function Invoices() {
                           )}
                         />
                       </div>
-                      <div className="col-span-1 md:col-span-4">
+                      <div className="col-span-1 md:col-span-3">
                         <FormField
                           control={form.control}
                           name={`items.${index}.description`}
                           render={({ field }) => (
                             <FormItem className="text-right">
                               <FormLabel className={index > 0 ? "sr-only md:not-sr-only" : ""}>الوصف</FormLabel>
+                              <FormControl>
+                                <Input {...field} className="text-right" />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                      <div className="col-span-1 md:col-span-2">
+                        <FormField
+                          control={form.control}
+                          name={`items.${index}.price`}
+                          render={({ field }) => (
+                            <FormItem className="text-right">
+                              <FormLabel className={index > 0 ? "sr-only md:not-sr-only" : ""}>السعر</FormLabel>
                               <FormControl>
                                 <Input {...field} className="text-right" />
                               </FormControl>
