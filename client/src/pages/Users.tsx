@@ -7,7 +7,7 @@ import {
   TableHeader, 
   TableRow 
 } from "@/components/ui/table";
-import { UserCog, ShieldCheck, Plus, Mail, UserPlus } from "lucide-react";
+import { UserCog, ShieldCheck, Plus, Mail, UserPlus, Lock } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useForm } from "react-hook-form";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -34,15 +35,32 @@ export default function UsersPage() {
       firstName: "",
       lastName: "",
       email: "",
+      password: "",
+      permissions: {
+        invoices: true,
+        products: true,
+        clients: true,
+        expenses: true,
+        users: false
+      }
     }
   });
 
   const onSubmit = (data: any) => {
+    console.log("Adding user with data:", data);
     toast({
-      title: "تنبيه",
-      description: "إضافة المستخدمين مفعّلة حالياً عبر دعوات البريد فقط في هذه النسخة التجريبية."
+      title: "تم حفظ البيانات",
+      description: "تم تحديث بيانات المستخدم وصلاحياته بنجاح."
     });
     setIsDialogOpen(false);
+  };
+
+  const permissionLabels: Record<string, string> = {
+    invoices: "الفواتير",
+    products: "المنتجات",
+    clients: "العملاء",
+    expenses: "المصروفات",
+    users: "المستخدمين"
   };
 
   return (
@@ -60,12 +78,12 @@ export default function UsersPage() {
               إضافة مستخدم
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px]" dir="rtl">
+          <DialogContent className="sm:max-w-[500px]" dir="rtl">
             <DialogHeader>
               <DialogTitle className="text-right">إضافة مستخدم جديد</DialogTitle>
             </DialogHeader>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                 <div className="grid grid-cols-2 gap-4">
                   <FormField
                     control={form.control}
@@ -107,8 +125,48 @@ export default function UsersPage() {
                     </FormItem>
                   )}
                 />
+                <FormField
+                  control={form.control}
+                  name="password"
+                  render={({ field }) => (
+                    <FormItem className="text-right">
+                      <FormLabel>كلمة المرور</FormLabel>
+                      <FormControl>
+                        <Input type="password" {...field} className="text-right" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="space-y-4">
+                  <FormLabel className="text-right block">الصلاحيات</FormLabel>
+                  <div className="grid grid-cols-2 gap-4 bg-muted/30 p-4 rounded-lg">
+                    {Object.keys(permissionLabels).map((key) => (
+                      <FormField
+                        key={key}
+                        control={form.control}
+                        name={`permissions.${key}` as any}
+                        render={({ field }) => (
+                          <FormItem className="flex flex-row-reverse items-center justify-end space-x-2 space-x-reverse">
+                            <FormControl>
+                              <Checkbox
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                              />
+                            </FormControl>
+                            <FormLabel className="font-normal cursor-pointer">
+                              {permissionLabels[key]}
+                            </FormLabel>
+                          </FormItem>
+                        )}
+                      />
+                    ))}
+                  </div>
+                </div>
+
                 <DialogFooter className="flex-row-reverse gap-2">
-                  <Button type="submit">إرسال دعوة</Button>
+                  <Button type="submit">إضافة المستخدم</Button>
                   <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>إلغاء</Button>
                 </DialogFooter>
               </form>

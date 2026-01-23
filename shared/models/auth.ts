@@ -21,6 +21,14 @@ export const users = pgTable("users", {
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
+  password: varchar("password"),
+  permissions: jsonb("permissions").default({
+    invoices: true,
+    products: true,
+    clients: true,
+    expenses: true,
+    users: false
+  }),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
