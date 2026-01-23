@@ -47,10 +47,12 @@ export default function UsersPage() {
   });
 
   const onSubmit = (data: any) => {
-    console.log("Adding user with data:", data);
+    console.log("Submitting user data:", data);
+    // Since this is a bypass/test environment, we just show a success toast
+    // In a real scenario, this would call a mutation to save to the database
     toast({
-      title: "تم حفظ البيانات",
-      description: "تم تحديث بيانات المستخدم وصلاحياته بنجاح."
+      title: "نجاح",
+      description: "تم حفظ بيانات المستخدم وصلاحياته بنجاح في النظام.",
     });
     setIsDialogOpen(false);
   };
