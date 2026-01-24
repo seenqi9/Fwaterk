@@ -361,7 +361,11 @@ export default function Invoices() {
                             <FormItem className="text-right">
                               <FormLabel className={index > 0 ? "sr-only md:not-sr-only" : ""}>السعر</FormLabel>
                               <FormControl>
-                                <Input {...field} className="text-right" />
+                                <Input 
+                                  {...field} 
+                                  className="text-right" 
+                                  onChange={(e) => field.onChange(e.target.value)}
+                                />
                               </FormControl>
                             </FormItem>
                           )}
