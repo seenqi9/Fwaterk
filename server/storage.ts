@@ -120,7 +120,9 @@ export class DatabaseStorage implements IStorage {
     return await db.transaction(async (tx) => {
       // Calculate total amount from items
       const totalAmount = itemsData.reduce((sum, item) => {
-        return sum + (Number(item.price) * item.quantity);
+        const price = Number(item.price) || 0;
+        const quantity = item.quantity || 0;
+        return sum + (price * quantity);
       }, 0).toString();
 
       const [invoice] = await tx.insert(invoices).values({
