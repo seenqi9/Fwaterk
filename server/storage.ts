@@ -118,7 +118,15 @@ export class DatabaseStorage implements IStorage {
     itemsData: Omit<InsertInvoiceItem, "invoiceId">[]
   ): Promise<Invoice> {
     return await db.transaction(async (tx) => {
-      const [invoice] = await tx.insert(invoices).values(invoiceData).returning();
+      // Calculate total amount from items
+      const totalAmount = itemsData.reduce((sum, item) => {
+        return sum + (Number(item.price) * item.quantity);
+      }, 0).toString();
+
+      const [invoice] = await tx.insert(invoices).values({
+        ...invoiceData,
+        totalAmount
+      }).returning();
 
       if (itemsData.length > 0) {
         await tx.insert(invoiceItems).values(
