@@ -467,7 +467,8 @@ export default function Invoices() {
                       size="icon" 
                       className="h-8 w-8"
                       onClick={() => {
-                        setSelectedInvoice(invoice);
+                        const inv = invoices?.find(i => i.id === invoice.id);
+                        setSelectedInvoice(inv || invoice);
                         setTimeout(() => handlePrint(), 100);
                       }}
                     >
@@ -478,7 +479,8 @@ export default function Invoices() {
                       size="icon" 
                       className="h-8 w-8"
                       onClick={() => {
-                        setSelectedInvoice(invoice);
+                        const inv = invoices?.find(i => i.id === invoice.id);
+                        setSelectedInvoice(inv || invoice);
                         setTimeout(() => downloadPDF(), 100);
                       }}
                     >
@@ -502,7 +504,8 @@ export default function Invoices() {
                         {invoice.status !== 'PAID' && (
                           <DropdownMenuItem 
                             onClick={() => {
-                              setSelectedInvoice(invoice);
+                              const inv = invoices?.find(i => i.id === invoice.id);
+                              setSelectedInvoice(inv || invoice);
                               setPartialAmount("");
                               setIsPartialPaymentOpen(true);
                             }} 
