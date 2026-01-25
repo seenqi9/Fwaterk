@@ -467,8 +467,7 @@ export default function Invoices() {
                       size="icon" 
                       className="h-8 w-8"
                       onClick={() => {
-                        const inv = invoices?.find(i => i.id === invoice.id);
-                        setSelectedInvoice(inv || invoice);
+                        setSelectedInvoice(invoice);
                         setTimeout(() => handlePrint(), 100);
                       }}
                     >
@@ -479,8 +478,7 @@ export default function Invoices() {
                       size="icon" 
                       className="h-8 w-8"
                       onClick={() => {
-                        const inv = invoices?.find(i => i.id === invoice.id);
-                        setSelectedInvoice(inv || invoice);
+                        setSelectedInvoice(invoice);
                         setTimeout(() => downloadPDF(), 100);
                       }}
                     >
@@ -504,8 +502,7 @@ export default function Invoices() {
                         {invoice.status !== 'PAID' && (
                           <DropdownMenuItem 
                             onClick={() => {
-                              const inv = invoices?.find(i => i.id === invoice.id);
-                              setSelectedInvoice(inv || invoice);
+                              setSelectedInvoice(invoice);
                               setPartialAmount("");
                               setIsPartialPaymentOpen(true);
                             }} 
@@ -544,16 +541,16 @@ export default function Invoices() {
             <div className="flex flex-col gap-2 p-3 bg-muted rounded-lg text-sm text-right">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">إجمالي الفاتورة:</span>
-                <span className="font-bold">{Number(selectedInvoice?.totalAmount || 0).toFixed(2)} ر.س</span>
+                <span className="font-bold">{Number(invoices?.find(i => i.id === selectedInvoice?.id)?.totalAmount || 0).toFixed(2)} ر.س</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">المبلغ المدفوع سابقاً:</span>
-                <span className="font-bold text-blue-600">{Number(selectedInvoice?.paidAmount || 0).toFixed(2)} ر.س</span>
+                <span className="font-bold text-blue-600">{Number(invoices?.find(i => i.id === selectedInvoice?.id)?.paidAmount || 0).toFixed(2)} ر.س</span>
               </div>
               <div className="flex justify-between border-t border-border/50 pt-2 mt-1">
                 <span className="text-muted-foreground font-bold">المتبقي:</span>
                 <span className="font-bold text-red-600">
-                  {(Number(selectedInvoice?.totalAmount || 0) - Number(selectedInvoice?.paidAmount || 0)).toFixed(2)} ر.س
+                  {(Number(invoices?.find(i => i.id === selectedInvoice?.id)?.totalAmount || 0) - Number(invoices?.find(i => i.id === selectedInvoice?.id)?.paidAmount || 0)).toFixed(2)} ر.س
                 </span>
               </div>
             </div>
@@ -571,11 +568,12 @@ export default function Invoices() {
           <DialogFooter className="flex-row-reverse gap-2">
             <Button 
               onClick={() => {
-                if (!partialAmount || isNaN(parseFloat(partialAmount))) return;
-                const newPaidAmount = (Number(selectedInvoice.paidAmount || 0) + parseFloat(partialAmount)).toString();
-                const newStatus = Number(newPaidAmount) >= Number(selectedInvoice.totalAmount) ? 'PAID' : 'PARTIAL';
+                const currentInvoice = invoices?.find(i => i.id === selectedInvoice?.id);
+                if (!currentInvoice || !partialAmount || isNaN(parseFloat(partialAmount))) return;
+                const newPaidAmount = (Number(currentInvoice.paidAmount || 0) + parseFloat(partialAmount)).toString();
+                const newStatus = Number(newPaidAmount) >= Number(currentInvoice.totalAmount) ? 'PAID' : 'PARTIAL';
                 updateStatus.mutate({ 
-                  id: selectedInvoice.id, 
+                  id: currentInvoice.id, 
                   status: newStatus,
                   paidAmount: newPaidAmount
                 } as any, {
