@@ -538,9 +538,21 @@ export default function Invoices() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
-            <div className="space-y-2 text-right">
-              <p className="text-sm font-medium">إجمالي الفاتورة: {Number(selectedInvoice?.totalAmount || 0).toFixed(2)} ر.س</p>
-              <p className="text-sm text-muted-foreground">المبلغ المدفوع حالياً: {Number(selectedInvoice?.paidAmount || 0).toFixed(2)} ر.س</p>
+            <div className="flex flex-col gap-2 p-3 bg-muted rounded-lg text-sm text-right">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">إجمالي الفاتورة:</span>
+                <span className="font-bold">{Number(selectedInvoice?.totalAmount || 0).toFixed(2)} ر.س</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">المبلغ المدفوع سابقاً:</span>
+                <span className="font-bold text-blue-600">{Number(selectedInvoice?.paidAmount || 0).toFixed(2)} ر.س</span>
+              </div>
+              <div className="flex justify-between border-t border-border/50 pt-2 mt-1">
+                <span className="text-muted-foreground font-bold">المتبقي:</span>
+                <span className="font-bold text-red-600">
+                  {(Number(selectedInvoice?.totalAmount || 0) - Number(selectedInvoice?.paidAmount || 0)).toFixed(2)} ر.س
+                </span>
+              </div>
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium block text-right">المبلغ الجديد المدفوع</label>
@@ -566,10 +578,12 @@ export default function Invoices() {
                 } as any, {
                   onSuccess: () => {
                     setIsPartialPaymentOpen(false);
+                    setPartialAmount("");
                     toast({ title: "نجاح", description: "تم تحديث مبلغ الدفع" });
                   }
                 });
               }}
+              disabled={!partialAmount || parseFloat(partialAmount) <= 0}
             >
               حفظ الدفعة
             </Button>
