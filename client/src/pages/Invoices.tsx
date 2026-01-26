@@ -73,16 +73,43 @@ export default function Invoices() {
     content: () => printRef.current,
   });
 
-  const downloadPDF = async () => {
+  const downloadPDF = async (invoice: any) => {
     if (!printRef.current) return;
-    const canvas = await html2canvas(printRef.current);
-    const imgData = canvas.toDataURL('image/png');
-    const pdf = new jsPDF('p', 'mm', 'a4');
-    const imgProps = pdf.getImageProperties(imgData);
-    const pdfWidth = pdf.internal.pageSize.getWidth();
-    const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
-    pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
-    pdf.save(`invoice-${selectedInvoice?.invoiceNumber}.pdf`);
+    
+    try {
+      // Wait for content to render
+      await new Promise(resolve => setTimeout(resolve, 200));
+      
+      const canvas = await html2canvas(printRef.current, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: '#ffffff'
+      });
+      
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const imgProps = pdf.getImageProperties(imgData);
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+      
+      // Use blob for more reliable download
+      const blob = pdf.output('blob');
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `invoice-${invoice?.invoiceNumber || 'document'}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      
+      toast({ title: "نجاح", description: "تم تحميل الفاتورة بنجاح" });
+    } catch (error) {
+      console.error('PDF generation error:', error);
+      toast({ title: "خطأ", description: "فشل في تحميل الفاتورة", variant: "destructive" });
+    }
   };
 
   const form = useForm<InvoiceFormValues>({
@@ -479,7 +506,7 @@ export default function Invoices() {
                       className="h-8 w-8"
                       onClick={() => {
                         setSelectedInvoice(invoice);
-                        setTimeout(() => downloadPDF(), 100);
+                        setTimeout(() => downloadPDF(invoice), 200);
                       }}
                     >
                       <Download className="w-4 h-4" />
