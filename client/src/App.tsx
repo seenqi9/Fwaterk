@@ -9,6 +9,7 @@ import Clients from "@/pages/Clients";
 import Products from "@/pages/Products";
 import Invoices from "@/pages/Invoices";
 import Expenses from "@/pages/Expenses";
+import Reports from "@/pages/Reports";
 import UsersPage from "@/pages/Users";
 import Settings from "@/pages/Settings";
 import { Layout } from "@/components/Layout";
@@ -22,6 +23,7 @@ function Router() {
         <Route path="/products" component={Products}/>
         <Route path="/invoices" component={Invoices}/>
         <Route path="/expenses" component={Expenses}/>
+        <Route path="/reports" component={Reports}/>
         <Route path="/users" component={UsersPage}/>
         <Route path="/settings" component={Settings}/>
         {/* Fallback to 404 */}

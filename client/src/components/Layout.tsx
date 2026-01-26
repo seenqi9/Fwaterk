@@ -12,7 +12,8 @@ import {
   X,
   UserCog,
   Boxes,
-  Settings
+  Settings,
+  BarChart3
 } from "lucide-react";
 import { useState } from "react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -34,6 +35,7 @@ export function Layout({ children }: LayoutProps) {
     { href: "/clients", label: "العملاء", icon: Users, key: "clients" },
     { href: "/products", label: "المخزون والمنتجات", icon: Boxes, key: "products" },
     { href: "/expenses", label: "المصروفات", icon: Wallet, key: "expenses" },
+    { href: "/reports", label: "التقارير", icon: BarChart3, key: "reports" },
     { href: "/users", label: "المستخدمين", icon: UserCog, key: "users" },
     { href: "/settings", label: "الإعدادات", icon: Settings, key: "settings" },
   ];

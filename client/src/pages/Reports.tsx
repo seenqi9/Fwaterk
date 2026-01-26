@@ -1,0 +1,492 @@
+import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useQuery } from "@tanstack/react-query";
+import { 
+  BarChart3, 
+  TrendingUp, 
+  TrendingDown, 
+  Calendar,
+  Download,
+  FileText,
+  Users,
+  Package,
+  Receipt,
+  Wallet,
+  PieChart,
+  ArrowUpRight,
+  ArrowDownRight
+} from "lucide-react";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  PieChart as RechartsPie,
+  Pie,
+  Cell,
+  Legend
+} from "recharts";
+
+interface Invoice {
+  id: number;
+  invoiceNumber: string;
+  clientId: number;
+  total: string;
+  status: string;
+  dueDate: string;
+  createdAt: string;
+}
+
+interface Expense {
+  id: number;
+  description: string;
+  amount: string;
+  category: string;
+  date: string;
+}
+
+interface Client {
+  id: number;
+  name: string;
+  email: string;
+}
+
+interface Product {
+  id: number;
+  name: string;
+  price: string;
+  stock: number;
+}
+
+const COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899'];
+
+export default function Reports() {
+  const [dateRange, setDateRange] = useState("month");
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString());
+
+  const { data: invoices = [] } = useQuery<Invoice[]>({
+    queryKey: ["/api/invoices"],
+  });
+
+  const { data: expenses = [] } = useQuery<Expense[]>({
+    queryKey: ["/api/expenses"],
+  });
+
+  const { data: clients = [] } = useQuery<Client[]>({
+    queryKey: ["/api/clients"],
+  });
+
+  const { data: products = [] } = useQuery<Product[]>({
+    queryKey: ["/api/products"],
+  });
+
+  const totalRevenue = invoices
+    .filter(inv => inv.status === "PAID" || inv.status === "PARTIAL")
+    .reduce((sum, inv) => sum + parseFloat(inv.total), 0);
+
+  const totalExpenses = expenses.reduce((sum, exp) => sum + parseFloat(exp.amount), 0);
+
+  const netProfit = totalRevenue - totalExpenses;
+
+  const pendingInvoices = invoices.filter(inv => inv.status === "SENT" || inv.status === "DRAFT");
+  const pendingAmount = pendingInvoices.reduce((sum, inv) => sum + parseFloat(inv.total), 0);
+
+  const monthlyData = Array.from({ length: 12 }, (_, i) => {
+    const month = i + 1;
+    const monthInvoices = invoices.filter(inv => {
+      const date = new Date(inv.createdAt);
+      return date.getMonth() === i && date.getFullYear().toString() === selectedYear;
+    });
+    const monthExpenses = expenses.filter(exp => {
+      const date = new Date(exp.date);
+      return date.getMonth() === i && date.getFullYear().toString() === selectedYear;
+    });
+
+    const revenue = monthInvoices
+      .filter(inv => inv.status === "PAID" || inv.status === "PARTIAL")
+      .reduce((sum, inv) => sum + parseFloat(inv.total), 0);
+    const expenseTotal = monthExpenses.reduce((sum, exp) => sum + parseFloat(exp.amount), 0);
+
+    const monthNames = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", 
+                        "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+
+    return {
+      name: monthNames[i],
+      الإيرادات: revenue,
+      المصروفات: expenseTotal,
+      الربح: revenue - expenseTotal
+    };
+  });
+
+  const statusData = [
+    { name: "مدفوعة", value: invoices.filter(i => i.status === "PAID").length, color: "#10B981" },
+    { name: "جزئي", value: invoices.filter(i => i.status === "PARTIAL").length, color: "#F59E0B" },
+    { name: "مرسلة", value: invoices.filter(i => i.status === "SENT").length, color: "#3B82F6" },
+    { name: "مسودة", value: invoices.filter(i => i.status === "DRAFT").length, color: "#6B7280" },
+    { name: "متأخرة", value: invoices.filter(i => i.status === "OVERDUE").length, color: "#EF4444" },
+    { name: "ملغاة", value: invoices.filter(i => i.status === "CANCELLED").length, color: "#9CA3AF" },
+  ].filter(item => item.value > 0);
+
+  const expensesByCategory = expenses.reduce((acc, exp) => {
+    const category = exp.category || "أخرى";
+    acc[category] = (acc[category] || 0) + parseFloat(exp.amount);
+    return acc;
+  }, {} as Record<string, number>);
+
+  const expenseCategoryData = Object.entries(expensesByCategory).map(([name, value], index) => ({
+    name,
+    value,
+    color: COLORS[index % COLORS.length]
+  }));
+
+  const topClients = clients.map(client => {
+    const clientInvoices = invoices.filter(inv => inv.clientId === client.id);
+    const total = clientInvoices.reduce((sum, inv) => sum + parseFloat(inv.total), 0);
+    return { ...client, total, invoiceCount: clientInvoices.length };
+  }).sort((a, b) => b.total - a.total).slice(0, 5);
+
+  const lowStockProducts = products.filter(p => p.stock < 10).sort((a, b) => a.stock - b.stock);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold flex items-center gap-2">
+            <BarChart3 className="w-7 h-7 text-primary" />
+            التقارير
+          </h1>
+          <p className="text-muted-foreground mt-1">تحليلات وإحصائيات شاملة لنشاطك التجاري</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Select value={selectedYear} onValueChange={setSelectedYear}>
+            <SelectTrigger className="w-32" data-testid="select-year">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="2024">2024</SelectItem>
+              <SelectItem value="2025">2025</SelectItem>
+              <SelectItem value="2026">2026</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="bg-gradient-to-br from-green-50 to-green-100/50 dark:from-green-950/20 dark:to-green-900/10 border-green-200/50">
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-green-600 dark:text-green-400 font-medium">إجمالي الإيرادات</p>
+                <p className="text-2xl font-bold text-green-700 dark:text-green-300 mt-1">
+                  {totalRevenue.toLocaleString()} ر.س
+                </p>
+              </div>
+              <div className="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center">
+                <TrendingUp className="w-6 h-6 text-green-600" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-red-50 to-red-100/50 dark:from-red-950/20 dark:to-red-900/10 border-red-200/50">
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-red-600 dark:text-red-400 font-medium">إجمالي المصروفات</p>
+                <p className="text-2xl font-bold text-red-700 dark:text-red-300 mt-1">
+                  {totalExpenses.toLocaleString()} ر.س
+                </p>
+              </div>
+              <div className="w-12 h-12 rounded-full bg-red-500/20 flex items-center justify-center">
+                <TrendingDown className="w-6 h-6 text-red-600" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className={`bg-gradient-to-br ${netProfit >= 0 ? 'from-blue-50 to-blue-100/50 dark:from-blue-950/20 dark:to-blue-900/10 border-blue-200/50' : 'from-orange-50 to-orange-100/50 dark:from-orange-950/20 dark:to-orange-900/10 border-orange-200/50'}`}>
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className={`text-sm font-medium ${netProfit >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-orange-600 dark:text-orange-400'}`}>صافي الربح</p>
+                <p className={`text-2xl font-bold mt-1 ${netProfit >= 0 ? 'text-blue-700 dark:text-blue-300' : 'text-orange-700 dark:text-orange-300'}`}>
+                  {netProfit.toLocaleString()} ر.س
+                </p>
+              </div>
+              <div className={`w-12 h-12 rounded-full flex items-center justify-center ${netProfit >= 0 ? 'bg-blue-500/20' : 'bg-orange-500/20'}`}>
+                {netProfit >= 0 ? (
+                  <ArrowUpRight className="w-6 h-6 text-blue-600" />
+                ) : (
+                  <ArrowDownRight className="w-6 h-6 text-orange-600" />
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-amber-50 to-amber-100/50 dark:from-amber-950/20 dark:to-amber-900/10 border-amber-200/50">
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-amber-600 dark:text-amber-400 font-medium">فواتير معلقة</p>
+                <p className="text-2xl font-bold text-amber-700 dark:text-amber-300 mt-1">
+                  {pendingAmount.toLocaleString()} ر.س
+                </p>
+                <p className="text-xs text-amber-600/70 mt-1">{pendingInvoices.length} فاتورة</p>
+              </div>
+              <div className="w-12 h-12 rounded-full bg-amber-500/20 flex items-center justify-center">
+                <Receipt className="w-6 h-6 text-amber-600" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Tabs defaultValue="sales" className="space-y-4">
+        <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:inline-grid gap-1">
+          <TabsTrigger value="sales" className="flex items-center gap-2" data-testid="tab-sales">
+            <Receipt className="w-4 h-4" />
+            <span className="hidden sm:inline">المبيعات</span>
+          </TabsTrigger>
+          <TabsTrigger value="expenses" className="flex items-center gap-2" data-testid="tab-expenses">
+            <Wallet className="w-4 h-4" />
+            <span className="hidden sm:inline">المصروفات</span>
+          </TabsTrigger>
+          <TabsTrigger value="clients" className="flex items-center gap-2" data-testid="tab-clients">
+            <Users className="w-4 h-4" />
+            <span className="hidden sm:inline">العملاء</span>
+          </TabsTrigger>
+          <TabsTrigger value="inventory" className="flex items-center gap-2" data-testid="tab-inventory">
+            <Package className="w-4 h-4" />
+            <span className="hidden sm:inline">المخزون</span>
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="sales" className="space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <CardTitle className="text-lg">الإيرادات والمصروفات الشهرية</CardTitle>
+                <CardDescription>مقارنة الإيرادات بالمصروفات خلال السنة</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="h-80" dir="ltr">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={monthlyData}>
+                      <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
+                      <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                      <YAxis tick={{ fontSize: 12 }} />
+                      <Tooltip 
+                        formatter={(value: number) => [`${value.toLocaleString()} ر.س`]}
+                        labelStyle={{ textAlign: 'right' }}
+                      />
+                      <Legend />
+                      <Bar dataKey="الإيرادات" fill="#10B981" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="المصروفات" fill="#EF4444" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">حالة الفواتير</CardTitle>
+                <CardDescription>توزيع الفواتير حسب الحالة</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="h-64" dir="ltr">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <RechartsPie>
+                      <Pie
+                        data={statusData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={40}
+                        outerRadius={80}
+                        paddingAngle={5}
+                        dataKey="value"
+                      >
+                        {statusData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip formatter={(value: number) => [value, 'عدد الفواتير']} />
+                      <Legend />
+                    </RechartsPie>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="expenses" className="space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">المصروفات حسب الفئة</CardTitle>
+                <CardDescription>توزيع المصروفات على الفئات المختلفة</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="h-80" dir="ltr">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <RechartsPie>
+                      <Pie
+                        data={expenseCategoryData}
+                        cx="50%"
+                        cy="50%"
+                        outerRadius={100}
+                        dataKey="value"
+                        label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                      >
+                        {expenseCategoryData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip formatter={(value: number) => [`${value.toLocaleString()} ر.س`]} />
+                    </RechartsPie>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">تفاصيل المصروفات</CardTitle>
+                <CardDescription>قائمة المصروفات حسب الفئة</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {expenseCategoryData.map((category, index) => (
+                    <div key={category.name} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                      <div className="flex items-center gap-3">
+                        <div 
+                          className="w-4 h-4 rounded-full" 
+                          style={{ backgroundColor: category.color }}
+                        />
+                        <span className="font-medium">{category.name}</span>
+                      </div>
+                      <span className="font-bold">{category.value.toLocaleString()} ر.س</span>
+                    </div>
+                  ))}
+                  {expenseCategoryData.length === 0 && (
+                    <p className="text-center text-muted-foreground py-8">لا توجد مصروفات مسجلة</p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="clients" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">أفضل العملاء</CardTitle>
+              <CardDescription>العملاء الأكثر تعاملاً من حيث قيمة الفواتير</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {topClients.map((client, index) => (
+                  <div key={client.id} className="flex items-center gap-4 p-4 rounded-lg bg-muted/50">
+                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center font-bold text-primary">
+                      {index + 1}
+                    </div>
+                    <div className="flex-1">
+                      <p className="font-semibold">{client.name}</p>
+                      <p className="text-sm text-muted-foreground">{client.email}</p>
+                    </div>
+                    <div className="text-left">
+                      <p className="font-bold text-lg">{client.total.toLocaleString()} ر.س</p>
+                      <p className="text-sm text-muted-foreground">{client.invoiceCount} فاتورة</p>
+                    </div>
+                  </div>
+                ))}
+                {topClients.length === 0 && (
+                  <p className="text-center text-muted-foreground py-8">لا توجد بيانات عملاء</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="inventory" className="space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Package className="w-5 h-5 text-orange-500" />
+                  منتجات تحتاج إعادة تخزين
+                </CardTitle>
+                <CardDescription>المنتجات التي مخزونها أقل من 10 وحدات</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {lowStockProducts.map((product) => (
+                    <div key={product.id} className="flex items-center justify-between p-3 rounded-lg bg-orange-50 dark:bg-orange-950/20 border border-orange-200/50">
+                      <div>
+                        <p className="font-medium">{product.name}</p>
+                        <p className="text-sm text-muted-foreground">{parseFloat(product.price).toLocaleString()} ر.س</p>
+                      </div>
+                      <div className={`px-3 py-1 rounded-full text-sm font-bold ${
+                        product.stock === 0 
+                          ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' 
+                          : 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400'
+                      }`}>
+                        {product.stock} وحدة
+                      </div>
+                    </div>
+                  ))}
+                  {lowStockProducts.length === 0 && (
+                    <p className="text-center text-muted-foreground py-8">جميع المنتجات بمخزون كافي</p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">ملخص المخزون</CardTitle>
+                <CardDescription>إحصائيات عامة عن المخزون</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="p-4 rounded-lg bg-muted/50 text-center">
+                    <p className="text-3xl font-bold text-primary">{products.length}</p>
+                    <p className="text-sm text-muted-foreground">إجمالي المنتجات</p>
+                  </div>
+                  <div className="p-4 rounded-lg bg-muted/50 text-center">
+                    <p className="text-3xl font-bold text-green-600">
+                      {products.reduce((sum, p) => sum + p.stock, 0)}
+                    </p>
+                    <p className="text-sm text-muted-foreground">إجمالي الوحدات</p>
+                  </div>
+                  <div className="p-4 rounded-lg bg-muted/50 text-center">
+                    <p className="text-3xl font-bold text-orange-600">{lowStockProducts.length}</p>
+                    <p className="text-sm text-muted-foreground">منتجات منخفضة</p>
+                  </div>
+                  <div className="p-4 rounded-lg bg-muted/50 text-center">
+                    <p className="text-3xl font-bold text-red-600">
+                      {products.filter(p => p.stock === 0).length}
+                    </p>
+                    <p className="text-sm text-muted-foreground">نفد من المخزون</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
