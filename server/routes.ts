@@ -27,6 +27,10 @@ function hasUsersPermission(req: any): boolean {
     const permissions = typeof req.user.permissions === 'string' 
       ? JSON.parse(req.user.permissions) 
       : req.user.permissions;
+    // Handle both array format and object format
+    if (Array.isArray(permissions)) {
+      return permissions.includes("users");
+    }
     return permissions.users === true;
   }
   return false;
