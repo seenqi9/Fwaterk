@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Settings as SettingsIcon, FileText, Calculator, Save, Upload, X, Palette } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { HexColorPicker } from "react-colorful";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 const colorPresets = [
   { name: "أزرق", primary: "#3B82F6", secondary: "#60A5FA", accent: "#1D4ED8" },
@@ -272,57 +274,105 @@ export default function Settings() {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
                   <div className="space-y-2">
                     <Label className="text-right block text-sm">اللون الرئيسي</Label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={invoiceSettings.primaryColor || "#3B82F6"}
-                        onChange={(e) => setInvoiceSettings({ ...invoiceSettings, primaryColor: e.target.value })}
-                        className="w-10 h-10 rounded cursor-pointer border-0"
-                        data-testid="input-primary-color"
-                      />
-                      <Input
-                        value={invoiceSettings.primaryColor || "#3B82F6"}
-                        onChange={(e) => setInvoiceSettings({ ...invoiceSettings, primaryColor: e.target.value })}
-                        className="flex-1 text-left font-mono text-sm"
-                        dir="ltr"
-                      />
-                    </div>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <button
+                          className="w-full flex items-center gap-3 p-3 rounded-lg border hover:bg-muted transition-colors cursor-pointer"
+                          data-testid="button-primary-color"
+                        >
+                          <div 
+                            className="w-10 h-10 rounded-lg shadow-inner border-2 border-white"
+                            style={{ backgroundColor: invoiceSettings.primaryColor || "#3B82F6" }}
+                          />
+                          <div className="flex-1 text-right">
+                            <p className="text-sm font-medium">اللون الرئيسي</p>
+                            <p className="text-xs text-muted-foreground font-mono" dir="ltr">{invoiceSettings.primaryColor || "#3B82F6"}</p>
+                          </div>
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-4" align="start">
+                        <div className="space-y-3">
+                          <HexColorPicker 
+                            color={invoiceSettings.primaryColor || "#3B82F6"} 
+                            onChange={(color) => setInvoiceSettings({ ...invoiceSettings, primaryColor: color })}
+                          />
+                          <Input
+                            value={invoiceSettings.primaryColor || "#3B82F6"}
+                            onChange={(e) => setInvoiceSettings({ ...invoiceSettings, primaryColor: e.target.value })}
+                            className="text-center font-mono text-sm"
+                            dir="ltr"
+                          />
+                        </div>
+                      </PopoverContent>
+                    </Popover>
                   </div>
                   <div className="space-y-2">
                     <Label className="text-right block text-sm">اللون الثانوي</Label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={invoiceSettings.secondaryColor || "#60A5FA"}
-                        onChange={(e) => setInvoiceSettings({ ...invoiceSettings, secondaryColor: e.target.value })}
-                        className="w-10 h-10 rounded cursor-pointer border-0"
-                        data-testid="input-secondary-color"
-                      />
-                      <Input
-                        value={invoiceSettings.secondaryColor || "#60A5FA"}
-                        onChange={(e) => setInvoiceSettings({ ...invoiceSettings, secondaryColor: e.target.value })}
-                        className="flex-1 text-left font-mono text-sm"
-                        dir="ltr"
-                      />
-                    </div>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <button
+                          className="w-full flex items-center gap-3 p-3 rounded-lg border hover:bg-muted transition-colors cursor-pointer"
+                          data-testid="button-secondary-color"
+                        >
+                          <div 
+                            className="w-10 h-10 rounded-lg shadow-inner border-2 border-white"
+                            style={{ backgroundColor: invoiceSettings.secondaryColor || "#60A5FA" }}
+                          />
+                          <div className="flex-1 text-right">
+                            <p className="text-sm font-medium">اللون الثانوي</p>
+                            <p className="text-xs text-muted-foreground font-mono" dir="ltr">{invoiceSettings.secondaryColor || "#60A5FA"}</p>
+                          </div>
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-4" align="start">
+                        <div className="space-y-3">
+                          <HexColorPicker 
+                            color={invoiceSettings.secondaryColor || "#60A5FA"} 
+                            onChange={(color) => setInvoiceSettings({ ...invoiceSettings, secondaryColor: color })}
+                          />
+                          <Input
+                            value={invoiceSettings.secondaryColor || "#60A5FA"}
+                            onChange={(e) => setInvoiceSettings({ ...invoiceSettings, secondaryColor: e.target.value })}
+                            className="text-center font-mono text-sm"
+                            dir="ltr"
+                          />
+                        </div>
+                      </PopoverContent>
+                    </Popover>
                   </div>
                   <div className="space-y-2">
                     <Label className="text-right block text-sm">لون التمييز</Label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={invoiceSettings.accentColor || "#1D4ED8"}
-                        onChange={(e) => setInvoiceSettings({ ...invoiceSettings, accentColor: e.target.value })}
-                        className="w-10 h-10 rounded cursor-pointer border-0"
-                        data-testid="input-accent-color"
-                      />
-                      <Input
-                        value={invoiceSettings.accentColor || "#1D4ED8"}
-                        onChange={(e) => setInvoiceSettings({ ...invoiceSettings, accentColor: e.target.value })}
-                        className="flex-1 text-left font-mono text-sm"
-                        dir="ltr"
-                      />
-                    </div>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <button
+                          className="w-full flex items-center gap-3 p-3 rounded-lg border hover:bg-muted transition-colors cursor-pointer"
+                          data-testid="button-accent-color"
+                        >
+                          <div 
+                            className="w-10 h-10 rounded-lg shadow-inner border-2 border-white"
+                            style={{ backgroundColor: invoiceSettings.accentColor || "#1D4ED8" }}
+                          />
+                          <div className="flex-1 text-right">
+                            <p className="text-sm font-medium">لون التمييز</p>
+                            <p className="text-xs text-muted-foreground font-mono" dir="ltr">{invoiceSettings.accentColor || "#1D4ED8"}</p>
+                          </div>
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-4" align="start">
+                        <div className="space-y-3">
+                          <HexColorPicker 
+                            color={invoiceSettings.accentColor || "#1D4ED8"} 
+                            onChange={(color) => setInvoiceSettings({ ...invoiceSettings, accentColor: color })}
+                          />
+                          <Input
+                            value={invoiceSettings.accentColor || "#1D4ED8"}
+                            onChange={(e) => setInvoiceSettings({ ...invoiceSettings, accentColor: e.target.value })}
+                            className="text-center font-mono text-sm"
+                            dir="ltr"
+                          />
+                        </div>
+                      </PopoverContent>
+                    </Popover>
                   </div>
                 </div>
               </div>
