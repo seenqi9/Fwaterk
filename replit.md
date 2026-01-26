@@ -98,4 +98,11 @@ Preferred communication style: Simple, everyday language.
   - Status automatically updates to PAID when full amount is paid, PARTIAL otherwise
 - **Invoice Status Values**: DRAFT, SENT, PAID, PARTIAL, OVERDUE, CANCELLED
 - **Role-Based Access Control**: Navigation menu filters based on user permissions (invoices, products, clients, expenses, users)
+- **Inventory Tracking System**: Products can be marked as inventory-tracked (physical products) or services
+  - Toggle `isInventoryTracked` field to enable/disable stock tracking per product
+  - Stock quantity input only visible when inventory tracking is enabled
+  - Automatic stock deduction when creating invoices (only for tracked products)
+  - Visual indicators in product list: "منتج مجرود" (tracked product) with Box icon vs "خدمة" (service) with Wrench icon
+  - Security: Stock updates verify product ownership via userId to prevent cross-tenant access
+  - Data integrity: Stock quantities cannot go negative using GREATEST(0, ...) function
 - **Invoice Totals**: Server-side calculation of invoice totals during creation
