@@ -9,7 +9,7 @@ import {
   TableHeader, 
   TableRow 
 } from "@/components/ui/table";
-import { ShieldCheck, UserPlus, Trash2, Loader2 } from "lucide-react";
+import { ShieldCheck, UserPlus, Trash2, Loader2, FileText, Package, Users, Wallet, Building2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +23,7 @@ import {
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { useForm } from "react-hook-form";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -117,13 +118,13 @@ export default function UsersPage() {
     createUserMutation.mutate(data);
   };
 
-  const permissionLabels: Record<string, string> = {
-    invoices: "الفواتير",
-    products: "المنتجات",
-    clients: "العملاء",
-    expenses: "المصروفات",
-    users: "المستخدمين"
-  };
+  const permissionConfig = [
+    { key: "invoices", label: "الفواتير", icon: FileText, description: "إنشاء وإدارة الفواتير" },
+    { key: "products", label: "المنتجات", icon: Package, description: "إدارة المخزون والمنتجات" },
+    { key: "clients", label: "العملاء", icon: Building2, description: "إدارة العملاء والشركات" },
+    { key: "expenses", label: "المصروفات", icon: Wallet, description: "تسجيل المصروفات" },
+    { key: "users", label: "المستخدمين", icon: Users, description: "إدارة حسابات المستخدمين" },
+  ];
 
   return (
     <div className="space-y-6" dir="rtl">
@@ -234,30 +235,41 @@ export default function UsersPage() {
                   )}
                 />
 
-                <div className="space-y-4">
-                  <FormLabel className="text-right block">الصلاحيات</FormLabel>
-                  <div className="grid grid-cols-2 gap-4 bg-muted/30 p-4 rounded-lg">
-                    {Object.keys(permissionLabels).map((key) => (
-                      <FormField
-                        key={key}
-                        control={form.control}
-                        name={`permissions.${key}` as any}
-                        render={({ field }) => (
-                          <FormItem className="flex flex-row-reverse items-center justify-end space-x-2 space-x-reverse">
-                            <FormControl>
-                              <Checkbox
-                                checked={field.value}
-                                onCheckedChange={field.onChange}
-                                data-testid={`checkbox-permission-${key}`}
-                              />
-                            </FormControl>
-                            <FormLabel className="font-normal cursor-pointer">
-                              {permissionLabels[key]}
-                            </FormLabel>
-                          </FormItem>
-                        )}
-                      />
-                    ))}
+                <div className="space-y-3">
+                  <FormLabel className="text-right block text-base font-semibold">الصلاحيات</FormLabel>
+                  <div className="space-y-2 rounded-lg border bg-card p-1">
+                    {permissionConfig.map((perm) => {
+                      const Icon = perm.icon;
+                      return (
+                        <FormField
+                          key={perm.key}
+                          control={form.control}
+                          name={`permissions.${perm.key}` as any}
+                          render={({ field }) => (
+                            <FormItem className="flex items-center justify-between rounded-md p-3 hover-elevate transition-colors">
+                              <div className="flex items-center gap-3">
+                                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                                  <Icon className="h-4 w-4" />
+                                </div>
+                                <div className="space-y-0.5">
+                                  <FormLabel className="font-medium cursor-pointer text-sm">
+                                    {perm.label}
+                                  </FormLabel>
+                                  <p className="text-xs text-muted-foreground">{perm.description}</p>
+                                </div>
+                              </div>
+                              <FormControl>
+                                <Switch
+                                  checked={field.value}
+                                  onCheckedChange={field.onChange}
+                                  data-testid={`switch-permission-${perm.key}`}
+                                />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                      );
+                    })}
                   </div>
                 </div>
 
