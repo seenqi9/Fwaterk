@@ -149,7 +149,9 @@ export function setupAuth(app: Express) {
       return res.sendStatus(401);
     }
     const { password: _, ...userWithoutPassword } = req.user;
-    res.json(userWithoutPassword);
+    // Check if user is super admin (saad96 with no ownerId)
+    const isSuperAdmin = req.user.username === "saad96" && !req.user.ownerId;
+    res.json({ ...userWithoutPassword, isSuperAdmin });
   });
 
   app.patch("/api/user/password", async (req, res) => {

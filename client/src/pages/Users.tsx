@@ -215,25 +215,27 @@ export default function UsersPage() {
                   )}
                 />
 
-                <FormField
-                  control={form.control}
-                  name="isAdmin"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-row-reverse items-center justify-end gap-3 rounded-lg border p-4 bg-muted/30">
-                      <FormControl>
-                        <Checkbox
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                          data-testid="checkbox-is-admin"
-                        />
-                      </FormControl>
-                      <div className="space-y-0.5 text-right">
-                        <FormLabel className="font-medium cursor-pointer">مدير مستقل</FormLabel>
-                        <p className="text-sm text-muted-foreground">سيكون له حساب مستقل ببيانات منفصلة</p>
-                      </div>
-                    </FormItem>
-                  )}
-                />
+                {(user as any)?.isSuperAdmin && (
+                  <FormField
+                    control={form.control}
+                    name="isAdmin"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row-reverse items-center justify-end gap-3 rounded-lg border p-4 bg-muted/30">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                            data-testid="checkbox-is-admin"
+                          />
+                        </FormControl>
+                        <div className="space-y-0.5 text-right">
+                          <FormLabel className="font-medium cursor-pointer">مدير مستقل</FormLabel>
+                          <p className="text-sm text-muted-foreground">سيكون له حساب مستقل ببيانات منفصلة</p>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                )}
 
                 <div className="space-y-3">
                   <FormLabel className="text-right block text-base font-semibold">الصلاحيات</FormLabel>

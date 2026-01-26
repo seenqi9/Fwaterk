@@ -387,7 +387,15 @@ export async function registerRoutes(
       const { hashPassword } = await import("./auth");
       const hashedPassword = await hashPassword(password);
       
-      // If isAdmin is true, create independent admin (no ownerId)
+      // Only super admin (saad96) can create independent admins
+      // Check if current user is the super admin
+      const currentUser = await storage.getUser(currentUserId);
+      const isSuperAdmin = currentUser?.username === "saad96" && !currentUser?.ownerId;
+      
+      // If isAdmin is true but user is not super admin, ignore and create as employee
+      const shouldBeAdmin = isAdmin && isSuperAdmin;
+      
+      // If shouldBeAdmin, create independent admin (no ownerId)
       // Otherwise, set ownerId to current user - this links the new user as employee
       const user = await storage.createUser({
         username,
@@ -395,7 +403,7 @@ export async function registerRoutes(
         firstName: firstName || null,
         lastName: lastName || null,
         email: email || null,
-        ownerId: isAdmin ? null : currentUserId,
+        ownerId: shouldBeAdmin ? null : currentUserId,
         permissions: permissions || {
           invoices: true,
           products: true,
