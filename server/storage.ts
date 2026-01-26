@@ -153,7 +153,7 @@ export class DatabaseStorage implements IStorage {
   async updateInvoiceStatus(id: number, status: string, paidAmount?: string): Promise<Invoice | undefined> {
     const updateData: any = { status };
     if (paidAmount !== undefined) {
-      updateData.paidAmount = paidAmount;
+      updateData.paidAmount = paidAmount.toString();
     }
     
     const [updated] = await db.update(invoices)

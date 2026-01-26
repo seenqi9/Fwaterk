@@ -542,18 +542,20 @@ export default function Invoices() {
               <div className="flex justify-between">
                 <span className="text-muted-foreground">إجمالي الفاتورة:</span>
                 <span className="font-bold">{(() => {
-                  const inv = invoices?.find(i => i.id === selectedInvoice?.id);
-                  const val = inv ? inv.totalAmount : (selectedInvoice?.totalAmount || 0);
-                  return Number(val).toFixed(2);
+                  const currentInv = invoices?.find(i => i.id === selectedInvoice?.id);
+                  const val = currentInv?.totalAmount || selectedInvoice?.totalAmount || "0";
+                  console.log("Invoice in Dialog (Total):", val);
+                  return parseFloat(val.toString()).toFixed(2);
                 })()} ر.س</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">المبلغ المدفوع سابقاً:</span>
                 <span className="font-bold text-blue-600">
                   {(() => {
-                    const inv = invoices?.find(i => i.id === selectedInvoice?.id);
-                    const val = inv ? inv.paidAmount : (selectedInvoice?.paidAmount || 0);
-                    return Number(val).toFixed(2);
+                    const currentInv = invoices?.find(i => i.id === selectedInvoice?.id);
+                    const val = currentInv?.paidAmount || selectedInvoice?.paidAmount || "0";
+                    console.log("Invoice in Dialog (Paid):", val);
+                    return parseFloat(val.toString()).toFixed(2);
                   })()} ر.س
                 </span>
               </div>
@@ -561,9 +563,9 @@ export default function Invoices() {
                 <span className="text-muted-foreground font-bold">المتبقي:</span>
                 <span className="font-bold text-red-600">
                   {(() => {
-                    const inv = invoices?.find(i => i.id === selectedInvoice?.id);
-                    const total = Number(inv ? inv.totalAmount : (selectedInvoice?.totalAmount || 0));
-                    const paid = Number(inv ? inv.paidAmount : (selectedInvoice?.paidAmount || 0));
+                    const currentInv = invoices?.find(i => i.id === selectedInvoice?.id);
+                    const total = parseFloat((currentInv?.totalAmount || selectedInvoice?.totalAmount || "0").toString());
+                    const paid = parseFloat((currentInv?.paidAmount || selectedInvoice?.paidAmount || "0").toString());
                     return (total - paid).toFixed(2);
                   })()} ر.س
                 </span>
