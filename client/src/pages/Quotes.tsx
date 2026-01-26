@@ -28,6 +28,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogTrigger,
   DialogFooter,
 } from "@/components/ui/dialog";
@@ -196,11 +197,11 @@ export default function Quotes() {
         <DialogContent dir="rtl">
           <DialogHeader>
             <DialogTitle>تحويل عرض السعر إلى فاتورة</DialogTitle>
+            <DialogDescription>
+              اختر نوع الفاتورة التي تريد إنشاءها من عرض السعر رقم: {quoteToConvert?.invoiceNumber}
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            <p className="text-muted-foreground">
-              اختر نوع الفاتورة التي تريد إنشاءها من عرض السعر رقم: {quoteToConvert?.invoiceNumber}
-            </p>
             <div className="grid grid-cols-2 gap-4">
               <Button 
                 onClick={() => submitConvert("B2C")} 

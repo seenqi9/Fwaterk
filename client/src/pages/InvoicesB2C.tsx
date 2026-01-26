@@ -27,6 +27,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogTrigger,
   DialogFooter,
 } from "@/components/ui/dialog";
@@ -287,6 +288,7 @@ export default function InvoicesB2C() {
         <DialogContent dir="rtl">
           <DialogHeader>
             <DialogTitle>تسجيل دفعة</DialogTitle>
+            <DialogDescription>أدخل المبلغ المدفوع للفاتورة</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <p>إجمالي الفاتورة: {parseFloat(selectedInvoice?.totalAmount || "0").toFixed(2)} ر.س</p>
