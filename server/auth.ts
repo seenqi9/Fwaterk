@@ -151,6 +151,42 @@ export function setupAuth(app: Express) {
     const { password: _, ...userWithoutPassword } = req.user;
     res.json(userWithoutPassword);
   });
+
+  app.patch("/api/user/password", async (req, res) => {
+    if (!req.isAuthenticated() || !req.user) {
+      return res.status(401).json({ message: "غير مصرح" });
+    }
+
+    const { currentPassword, newPassword } = req.body;
+
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ message: "كلمة المرور الحالية والجديدة مطلوبتان" });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({ message: "كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل" });
+    }
+
+    try {
+      const user = await storage.getUser(req.user.id);
+      if (!user || !user.password) {
+        return res.status(404).json({ message: "المستخدم غير موجود" });
+      }
+
+      const isValid = await comparePasswords(currentPassword, user.password);
+      if (!isValid) {
+        return res.status(400).json({ message: "كلمة المرور الحالية غير صحيحة" });
+      }
+
+      const hashedPassword = await hashPassword(newPassword);
+      await storage.updateUserPassword(req.user.id, hashedPassword);
+
+      res.json({ message: "تم تغيير كلمة المرور بنجاح" });
+    } catch (err) {
+      console.error("Password change error:", err);
+      res.status(500).json({ message: "حدث خطأ أثناء تغيير كلمة المرور" });
+    }
+  });
 }
 
 export function requireAuth(req: any, res: any, next: any) {

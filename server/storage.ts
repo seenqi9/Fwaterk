@@ -19,6 +19,7 @@ export interface IStorage {
   getUsers(): Promise<User[]>;
   getUsersByOwner(ownerId: string): Promise<User[]>;
   updateUser(id: string, user: Partial<UpsertUser>): Promise<User | undefined>;
+  updateUserPassword(id: string, password: string): Promise<void>;
   deleteUser(id: string): Promise<void>;
   // Clients
   getClients(userId: string): Promise<Client[]>;
@@ -101,6 +102,10 @@ export class DatabaseStorage implements IStorage {
   async updateUser(id: string, update: Partial<UpsertUser>): Promise<User | undefined> {
     const [updated] = await db.update(users).set(update).where(eq(users.id, id)).returning();
     return updated;
+  }
+
+  async updateUserPassword(id: string, password: string): Promise<void> {
+    await db.update(users).set({ password }).where(eq(users.id, id));
   }
 
   async deleteUser(id: string): Promise<void> {

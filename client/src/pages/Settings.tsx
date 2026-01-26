@@ -7,7 +7,10 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Settings as SettingsIcon, FileText, Calculator, Save, Upload, X, Palette } from "lucide-react";
+import { Settings as SettingsIcon, FileText, Calculator, Save, Upload, X, Palette, KeyRound, Loader2 } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useAuth } from "@/hooks/use-auth";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { HexColorPicker } from "react-colorful";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -25,7 +28,51 @@ const colorPresets = [
 
 export default function Settings() {
   const { toast } = useToast();
+  const { user } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  const [passwordForm, setPasswordForm] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+
+  const changePasswordMutation = useMutation({
+    mutationFn: async (data: { currentPassword: string; newPassword: string }) => {
+      const res = await apiRequest("PATCH", "/api/user/password", data);
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.message);
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: "نجاح", description: "تم تغيير كلمة المرور بنجاح" });
+      setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "خطأ", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const handleChangePassword = () => {
+    if (!passwordForm.currentPassword || !passwordForm.newPassword) {
+      toast({ title: "خطأ", description: "جميع الحقول مطلوبة", variant: "destructive" });
+      return;
+    }
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      toast({ title: "خطأ", description: "كلمة المرور الجديدة غير متطابقة", variant: "destructive" });
+      return;
+    }
+    if (passwordForm.newPassword.length < 6) {
+      toast({ title: "خطأ", description: "كلمة المرور يجب أن تكون 6 أحرف على الأقل", variant: "destructive" });
+      return;
+    }
+    changePasswordMutation.mutate({
+      currentPassword: passwordForm.currentPassword,
+      newPassword: passwordForm.newPassword,
+    });
+  };
   
   const [invoiceSettings, setInvoiceSettings] = useState(() => {
     const saved = localStorage.getItem('invoiceSettings');
@@ -110,7 +157,7 @@ export default function Settings() {
       </div>
 
       <Tabs defaultValue="invoice-design" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 max-w-md">
+        <TabsList className="grid w-full grid-cols-3 max-w-lg">
           <TabsTrigger value="invoice-design" className="flex items-center gap-2">
             <FileText className="w-4 h-4" />
             تصميم الفاتورة
@@ -118,6 +165,10 @@ export default function Settings() {
           <TabsTrigger value="tax-settings" className="flex items-center gap-2">
             <Calculator className="w-4 h-4" />
             إعدادات الضريبة
+          </TabsTrigger>
+          <TabsTrigger value="account" className="flex items-center gap-2">
+            <KeyRound className="w-4 h-4" />
+            الحساب
           </TabsTrigger>
         </TabsList>
 
@@ -500,6 +551,87 @@ export default function Settings() {
                   <Save className="w-4 h-4" />
                   حفظ الإعدادات
                 </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="account" className="mt-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-right">إعدادات الحساب</CardTitle>
+              <CardDescription className="text-right">
+                إدارة بيانات حسابك وتغيير كلمة المرور
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="rounded-lg border bg-muted/30 p-4 space-y-2">
+                <Label className="text-muted-foreground text-sm">معلومات الحساب</Label>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <span className="text-sm text-muted-foreground">اسم المستخدم:</span>
+                    <p className="font-medium">{user?.username}</p>
+                  </div>
+                  <div>
+                    <span className="text-sm text-muted-foreground">الاسم:</span>
+                    <p className="font-medium">{user?.firstName} {user?.lastName}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <Label className="text-base font-semibold block">تغيير كلمة المرور</Label>
+                <div className="grid gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="currentPassword" className="text-right block">كلمة المرور الحالية</Label>
+                    <Input
+                      id="currentPassword"
+                      type="password"
+                      value={passwordForm.currentPassword}
+                      onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
+                      className="text-right max-w-md"
+                      data-testid="input-current-password"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="newPassword" className="text-right block">كلمة المرور الجديدة</Label>
+                    <Input
+                      id="newPassword"
+                      type="password"
+                      value={passwordForm.newPassword}
+                      onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
+                      className="text-right max-w-md"
+                      placeholder="6 أحرف على الأقل"
+                      data-testid="input-new-password"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="confirmPassword" className="text-right block">تأكيد كلمة المرور الجديدة</Label>
+                    <Input
+                      id="confirmPassword"
+                      type="password"
+                      value={passwordForm.confirmPassword}
+                      onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
+                      className="text-right max-w-md"
+                      data-testid="input-confirm-password"
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-start pt-2">
+                  <Button 
+                    onClick={handleChangePassword} 
+                    disabled={changePasswordMutation.isPending}
+                    className="flex items-center gap-2"
+                    data-testid="button-change-password"
+                  >
+                    {changePasswordMutation.isPending ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <KeyRound className="w-4 h-4" />
+                    )}
+                    تغيير كلمة المرور
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
