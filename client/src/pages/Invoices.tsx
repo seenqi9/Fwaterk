@@ -543,7 +543,8 @@ export default function Invoices() {
                 <span className="text-muted-foreground">إجمالي الفاتورة:</span>
                 <span className="font-bold">{(() => {
                   const inv = invoices?.find(i => i.id === selectedInvoice?.id);
-                  return Number(inv?.totalAmount || 0).toFixed(2);
+                  const val = inv ? inv.totalAmount : (selectedInvoice?.totalAmount || 0);
+                  return Number(val).toFixed(2);
                 })()} ر.س</span>
               </div>
               <div className="flex justify-between">
@@ -551,7 +552,8 @@ export default function Invoices() {
                 <span className="font-bold text-blue-600">
                   {(() => {
                     const inv = invoices?.find(i => i.id === selectedInvoice?.id);
-                    return Number(inv?.paidAmount || 0).toFixed(2);
+                    const val = inv ? inv.paidAmount : (selectedInvoice?.paidAmount || 0);
+                    return Number(val).toFixed(2);
                   })()} ر.س
                 </span>
               </div>
@@ -560,8 +562,8 @@ export default function Invoices() {
                 <span className="font-bold text-red-600">
                   {(() => {
                     const inv = invoices?.find(i => i.id === selectedInvoice?.id);
-                    const total = Number(inv?.totalAmount || 0);
-                    const paid = Number(inv?.paidAmount || 0);
+                    const total = Number(inv ? inv.totalAmount : (selectedInvoice?.totalAmount || 0));
+                    const paid = Number(inv ? inv.paidAmount : (selectedInvoice?.paidAmount || 0));
                     return (total - paid).toFixed(2);
                   })()} ر.س
                 </span>
