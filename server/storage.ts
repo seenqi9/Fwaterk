@@ -29,6 +29,7 @@ export interface IStorage {
   getProducts(userId: string): Promise<Product[]>;
   getProduct(id: number): Promise<Product | undefined>;
   createProduct(product: InsertProduct & { userId: string }): Promise<Product>;
+  updateProduct(id: number, product: Partial<InsertProduct>): Promise<Product | undefined>;
   deleteProduct(id: number): Promise<void>;
 
   // Invoices
@@ -125,6 +126,11 @@ export class DatabaseStorage implements IStorage {
   async createProduct(product: InsertProduct & { userId: string }): Promise<Product> {
     const [newProduct] = await db.insert(products).values(product).returning();
     return newProduct;
+  }
+
+  async updateProduct(id: number, product: Partial<InsertProduct>): Promise<Product | undefined> {
+    const [updated] = await db.update(products).set(product).where(eq(products.id, id)).returning();
+    return updated;
   }
 
   async deleteProduct(id: number): Promise<void> {

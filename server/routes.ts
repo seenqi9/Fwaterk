@@ -158,6 +158,21 @@ export async function registerRoutes(
     }
   });
 
+  app.put(api.products.update.path, requireAuth, async (req, res) => {
+    try {
+      const input = api.products.update.input.parse(req.body);
+      const product = await storage.updateProduct(Number(req.params.id), input);
+      if (!product) return res.status(404).json({ message: "Product not found" });
+      res.json(product);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        res.status(400).json({ message: err.errors[0].message });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
   app.delete(api.products.delete.path, requireAuth, async (req, res) => {
     await storage.deleteProduct(Number(req.params.id));
     res.status(204).end();

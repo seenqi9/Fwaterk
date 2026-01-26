@@ -41,6 +41,7 @@ export const products = pgTable("products", {
   description: text("description"),
   price: numeric("price").notNull(),
   stockQuantity: integer("stock_quantity").default(0).notNull(),
+  isInventoryTracked: boolean("is_inventory_tracked").default(false).notNull(),
 });
 
 export const insertProductSchema = createInsertSchema(products).omit({ id: true, userId: true });
