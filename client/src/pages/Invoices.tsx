@@ -541,18 +541,29 @@ export default function Invoices() {
             <div className="flex flex-col gap-2 p-3 bg-muted rounded-lg text-sm text-right">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">إجمالي الفاتورة:</span>
-                <span className="font-bold">{Number(invoices?.find(i => i.id === selectedInvoice?.id)?.totalAmount || 0).toFixed(2)} ر.س</span>
+                <span className="font-bold">{(() => {
+                  const inv = invoices?.find(i => i.id === selectedInvoice?.id);
+                  return Number(inv?.totalAmount || 0).toFixed(2);
+                })()} ر.س</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">المبلغ المدفوع سابقاً:</span>
                 <span className="font-bold text-blue-600">
-                  {Number(invoices?.find(i => i.id === selectedInvoice?.id)?.paidAmount || 0).toFixed(2)} ر.س
+                  {(() => {
+                    const inv = invoices?.find(i => i.id === selectedInvoice?.id);
+                    return Number(inv?.paidAmount || 0).toFixed(2);
+                  })()} ر.س
                 </span>
               </div>
               <div className="flex justify-between border-t border-border/50 pt-2 mt-1">
                 <span className="text-muted-foreground font-bold">المتبقي:</span>
                 <span className="font-bold text-red-600">
-                  {(Number(invoices?.find(i => i.id === selectedInvoice?.id)?.totalAmount || 0) - Number(invoices?.find(i => i.id === selectedInvoice?.id)?.paidAmount || 0)).toFixed(2)} ر.س
+                  {(() => {
+                    const inv = invoices?.find(i => i.id === selectedInvoice?.id);
+                    const total = Number(inv?.totalAmount || 0);
+                    const paid = Number(inv?.paidAmount || 0);
+                    return (total - paid).toFixed(2);
+                  })()} ر.س
                 </span>
               </div>
             </div>
