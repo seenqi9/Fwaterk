@@ -189,5 +189,19 @@ export async function registerRoutes(
     res.json(stats);
   });
 
+  // --- Top Selling Products ---
+  app.get("/api/reports/top-selling", requireAuth, async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      const startDate = req.query.startDate as string | undefined;
+      const endDate = req.query.endDate as string | undefined;
+      const topSelling = await storage.getTopSellingProducts(userId, startDate, endDate);
+      res.json(topSelling);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   return httpServer;
 }

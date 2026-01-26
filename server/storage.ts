@@ -7,7 +7,7 @@ import {
   type Expense, type InsertExpense
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, sql } from "drizzle-orm";
+import { eq, desc, sql, and, gte, lte } from "drizzle-orm";
 
 export interface IStorage {
   // Clients
@@ -44,6 +44,14 @@ export interface IStorage {
     netProfit: number;
     invoiceCount: number;
   }>;
+
+  // Reports
+  getTopSellingProducts(userId: string, startDate?: string, endDate?: string): Promise<{
+    productId: number | null;
+    productName: string;
+    totalQuantity: number;
+    totalRevenue: number;
+  }[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -217,6 +225,39 @@ export class DatabaseStorage implements IStorage {
       netProfit: totalRevenue - totalExpenses,
       invoiceCount
     };
+  }
+
+  // Reports
+  async getTopSellingProducts(userId: string, startDate?: string, endDate?: string): Promise<{
+    productId: number | null;
+    productName: string;
+    totalQuantity: number;
+    totalRevenue: number;
+  }[]> {
+    let dateCondition = sql`${invoices.userId} = ${userId}`;
+    
+    if (startDate) {
+      dateCondition = sql`${dateCondition} AND ${invoices.date} >= ${startDate}`;
+    }
+    if (endDate) {
+      dateCondition = sql`${dateCondition} AND ${invoices.date} <= ${endDate}`;
+    }
+
+    const result = await db
+      .select({
+        productId: invoiceItems.productId,
+        productName: sql<string>`COALESCE(${products.name}, ${invoiceItems.description})`,
+        totalQuantity: sql<number>`SUM(${invoiceItems.quantity})::int`,
+        totalRevenue: sql<number>`SUM(${invoiceItems.quantity} * ${invoiceItems.price})::float`
+      })
+      .from(invoiceItems)
+      .innerJoin(invoices, eq(invoiceItems.invoiceId, invoices.id))
+      .leftJoin(products, eq(invoiceItems.productId, products.id))
+      .where(dateCondition)
+      .groupBy(invoiceItems.productId, products.name, invoiceItems.description)
+      .orderBy(sql`SUM(${invoiceItems.quantity}) DESC`);
+
+    return result;
   }
 }
 

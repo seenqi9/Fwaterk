@@ -10,7 +10,10 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   X,
-  Clock
+  Clock,
+  Package,
+  Calendar,
+  Award
 } from "lucide-react";
 import { 
   BarChart, 
@@ -27,11 +30,35 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useQuery } from "@tanstack/react-query";
+
+interface TopSellingProduct {
+  productId: number | null;
+  productName: string;
+  totalQuantity: number;
+  totalRevenue: number;
+}
 
 export default function Dashboard() {
   const { data: stats, isLoading: statsLoading } = useDashboardStats();
   const { data: invoices, isLoading: invoicesLoading } = useInvoices();
   const [showPartialDialog, setShowPartialDialog] = useState(false);
+  const [showTopSellingDialog, setShowTopSellingDialog] = useState(false);
+  const [dateFilter, setDateFilter] = useState({ startDate: "", endDate: "" });
+
+  const { data: topSellingProducts = [], refetch: refetchTopSelling } = useQuery<TopSellingProduct[]>({
+    queryKey: ["/api/reports/top-selling", dateFilter.startDate, dateFilter.endDate],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (dateFilter.startDate) params.append("startDate", dateFilter.startDate);
+      if (dateFilter.endDate) params.append("endDate", dateFilter.endDate);
+      const res = await fetch(`/api/reports/top-selling?${params.toString()}`, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch top selling products");
+      return res.json();
+    }
+  });
 
   const partialPaymentInvoices = invoices?.filter(inv => inv.status === "PARTIAL") || [];
   const partialPaymentTotal = partialPaymentInvoices.reduce((sum, inv) => {
@@ -67,7 +94,7 @@ export default function Dashboard() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-5">
         <Card className="shadow-sm hover:shadow-md transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">إجمالي الإيرادات</CardTitle>
@@ -130,6 +157,25 @@ export default function Dashboard() {
             <div className="text-2xl font-bold text-foreground">{partialPaymentInvoices.length}</div>
             <p className="text-xs text-muted-foreground mt-1">
               المتبقي: {partialPaymentTotal.toLocaleString()} ر.س
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card 
+          className="shadow-sm hover:shadow-md transition-shadow cursor-pointer hover:border-purple-300"
+          onClick={() => setShowTopSellingDialog(true)}
+          data-testid="card-top-selling"
+        >
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">الأعلى مبيعًا</CardTitle>
+            <div className="h-8 w-8 rounded-full bg-purple-100 flex items-center justify-center">
+              <Award className="h-4 w-4 text-purple-600" />
+            </div>
+          </CardHeader>
+          <CardContent className="text-right">
+            <div className="text-2xl font-bold text-foreground">{topSellingProducts.length}</div>
+            <p className="text-xs text-muted-foreground mt-1">
+              منتج / خدمة
             </p>
           </CardContent>
         </Card>
@@ -295,6 +341,117 @@ export default function Dashboard() {
                     </div>
                   );
                 })}
+              </>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showTopSellingDialog} onOpenChange={setShowTopSellingDialog}>
+        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto" dir="rtl">
+          <DialogHeader>
+            <DialogTitle className="text-right flex items-center gap-2">
+              <Award className="w-5 h-5 text-purple-500" />
+              المنتجات / الخدمات الأعلى مبيعًا
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="bg-muted/50 p-4 rounded-lg mb-4">
+            <div className="flex items-center gap-2 mb-3">
+              <Calendar className="w-4 h-4 text-muted-foreground" />
+              <span className="text-sm font-medium">تحديد الفترة الزمنية</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-sm">من تاريخ</Label>
+                <Input
+                  type="date"
+                  value={dateFilter.startDate}
+                  onChange={(e) => setDateFilter({ ...dateFilter, startDate: e.target.value })}
+                  className="text-right"
+                  data-testid="input-start-date"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm">إلى تاريخ</Label>
+                <Input
+                  type="date"
+                  value={dateFilter.endDate}
+                  onChange={(e) => setDateFilter({ ...dateFilter, endDate: e.target.value })}
+                  className="text-right"
+                  data-testid="input-end-date"
+                />
+              </div>
+            </div>
+            {(dateFilter.startDate || dateFilter.endDate) && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="mt-2"
+                onClick={() => setDateFilter({ startDate: "", endDate: "" })}
+              >
+                مسح الفلتر
+              </Button>
+            )}
+          </div>
+
+          <div className="space-y-3">
+            {topSellingProducts.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <Package className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                <p>لا توجد مبيعات في الفترة المحددة</p>
+              </div>
+            ) : (
+              <>
+                <div className="bg-purple-50 dark:bg-purple-950/20 p-4 rounded-lg border border-purple-200/50 mb-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-purple-700 dark:text-purple-400">إجمالي المنتجات المباعة</span>
+                    <span className="text-xl font-bold text-purple-700 dark:text-purple-400">
+                      {topSellingProducts.reduce((sum, p) => sum + p.totalQuantity, 0)} وحدة
+                    </span>
+                  </div>
+                </div>
+                
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b">
+                        <th className="text-right py-3 px-2 text-sm font-medium text-muted-foreground">#</th>
+                        <th className="text-right py-3 px-2 text-sm font-medium text-muted-foreground">المنتج / الخدمة</th>
+                        <th className="text-right py-3 px-2 text-sm font-medium text-muted-foreground">الكمية المباعة</th>
+                        <th className="text-right py-3 px-2 text-sm font-medium text-muted-foreground">إجمالي الإيرادات</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {topSellingProducts.map((product, index) => (
+                        <tr key={product.productId || index} className="border-b hover:bg-muted/50 transition-colors">
+                          <td className="py-3 px-2">
+                            <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                              index === 0 ? 'bg-yellow-100 text-yellow-700' :
+                              index === 1 ? 'bg-gray-100 text-gray-600' :
+                              index === 2 ? 'bg-orange-100 text-orange-700' :
+                              'bg-muted text-muted-foreground'
+                            }`}>
+                              {index + 1}
+                            </div>
+                          </td>
+                          <td className="py-3 px-2">
+                            <div className="flex items-center gap-2">
+                              <Package className="w-4 h-4 text-muted-foreground" />
+                              <span className="font-medium">{product.productName}</span>
+                            </div>
+                          </td>
+                          <td className="py-3 px-2">
+                            <Badge variant="secondary">{product.totalQuantity} وحدة</Badge>
+                          </td>
+                          <td className="py-3 px-2 font-bold text-green-600">
+                            {product.totalRevenue.toLocaleString()} ر.س
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </>
             )}
           </div>
