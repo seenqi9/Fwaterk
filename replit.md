@@ -113,3 +113,10 @@ Preferred communication style: Simple, everyday language.
   - Users page at /users allows admin to create new users with username/password
   - API endpoints protected with permission checks (users permission required)
   - Default admin: username "admin", password "admin123"
+- **Multi-Tenant User System**: Each admin has their own isolated set of employees
+  - `ownerId` field links employees to their admin
+  - Admin sees only their own employees in Users page
+  - Employees (sub-users) share data with their admin via userId inheritance
+  - Users without ownerId are displayed as "مدير" (admin)
+  - Users with ownerId are displayed as "موظف" (employee)
+  - Sub-users can only be deleted by their owner admin
