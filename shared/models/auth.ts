@@ -28,7 +28,10 @@ export const users = pgTable("users", {
     invoices: true,
     products: true,
     clients: true,
+    companies: true,
     expenses: true,
+    reports: true,
+    settings: false,
     users: false
   }),
   createdAt: timestamp("created_at").defaultNow(),

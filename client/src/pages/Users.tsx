@@ -9,7 +9,7 @@ import {
   TableHeader, 
   TableRow 
 } from "@/components/ui/table";
-import { ShieldCheck, UserPlus, Trash2, Loader2, FileText, Package, Users, Wallet, Building2, X } from "lucide-react";
+import { ShieldCheck, UserPlus, Trash2, Loader2, FileText, Package, Users, Wallet, Building2, BarChart3, Settings, X } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import {
@@ -37,7 +37,10 @@ type UserData = {
     invoices: boolean;
     products: boolean;
     clients: boolean;
+    companies: boolean;
     expenses: boolean;
+    reports: boolean;
+    settings: boolean;
     users: boolean;
   } | null;
 };
@@ -58,7 +61,10 @@ export default function UsersPage() {
     invoices: true,
     products: true,
     clients: true,
+    companies: true,
     expenses: true,
+    reports: true,
+    settings: false,
     users: false
   });
 
@@ -120,7 +126,10 @@ export default function UsersPage() {
       invoices: true,
       products: true,
       clients: true,
+      companies: true,
       expenses: true,
+      reports: true,
+      settings: false,
       users: false
     });
   };
@@ -141,8 +150,11 @@ export default function UsersPage() {
   const permissionConfig = [
     { key: "invoices", label: "الفواتير", icon: FileText, description: "إنشاء وإدارة الفواتير" },
     { key: "products", label: "المنتجات", icon: Package, description: "إدارة المخزون والمنتجات" },
-    { key: "clients", label: "العملاء", icon: Building2, description: "إدارة العملاء والشركات" },
+    { key: "clients", label: "العملاء", icon: Users, description: "إدارة العملاء الأفراد" },
+    { key: "companies", label: "الشركات", icon: Building2, description: "إدارة الشركات والمؤسسات" },
     { key: "expenses", label: "المصروفات", icon: Wallet, description: "تسجيل المصروفات" },
+    { key: "reports", label: "التقارير", icon: BarChart3, description: "عرض التقارير والإحصائيات" },
+    { key: "settings", label: "الإعدادات", icon: Settings, description: "تعديل إعدادات النظام" },
     { key: "users", label: "المستخدمين", icon: Users, description: "إدارة حسابات المستخدمين" },
   ];
 
