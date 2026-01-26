@@ -37,7 +37,11 @@ export function setupAuth(app: Express) {
     secret: process.env.SESSION_SECRET!,
     resave: false,
     saveUninitialized: false,
-    store: new PostgresSessionStore({ pool, createTableIfMissing: true }),
+    store: new PostgresSessionStore({ 
+      pool, 
+      createTableIfMissing: false,
+      tableName: 'sessions'
+    }),
     cookie: {
       maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
       httpOnly: true,
