@@ -469,17 +469,17 @@ export default function Settings() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
+              <div className="flex items-center gap-4 p-4 bg-muted rounded-lg">
+                <div className="flex-1 text-right">
+                  <Label htmlFor="enableTax" className="cursor-pointer font-semibold">تفعيل الضريبة</Label>
+                  <p className="text-sm text-muted-foreground">تفعيل أو تعطيل حساب الضريبة على الفواتير</p>
+                </div>
                 <Switch
                   id="enableTax"
                   checked={taxSettings.enableTax}
                   onCheckedChange={(checked) => setTaxSettings({ ...taxSettings, enableTax: checked })}
                   data-testid="switch-enable-tax"
                 />
-                <div className="text-right">
-                  <Label htmlFor="enableTax" className="cursor-pointer font-semibold">تفعيل الضريبة</Label>
-                  <p className="text-sm text-muted-foreground">تفعيل أو تعطيل حساب الضريبة على الفواتير</p>
-                </div>
               </div>
 
               {taxSettings.enableTax && (

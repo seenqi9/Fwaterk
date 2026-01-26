@@ -53,6 +53,23 @@ const invoiceFormSchema = insertInvoiceSchema.extend({
 
 type InvoiceFormValues = z.infer<typeof invoiceFormSchema>;
 
+// Load seller settings from localStorage
+function getSellerSettings() {
+  try {
+    const invoiceSettings = localStorage.getItem('invoiceSettings');
+    const taxSettings = localStorage.getItem('taxSettings');
+    const invoice = invoiceSettings ? JSON.parse(invoiceSettings) : {};
+    const tax = taxSettings ? JSON.parse(taxSettings) : {};
+    return {
+      sellerName: invoice.companyName || "",
+      sellerVatNumber: tax.taxNumber || "",
+      sellerAddress: invoice.companyAddress || "",
+    };
+  } catch {
+    return { sellerName: "", sellerVatNumber: "", sellerAddress: "" };
+  }
+}
+
 export default function InvoicesB2B() {
   const { data: invoices, isLoading } = useInvoices("B2B");
   const { data: companies } = useCompanies();
@@ -69,6 +86,8 @@ export default function InvoicesB2B() {
   const updateStatus = useUpdateInvoiceStatus();
   const createInvoice = useCreateInvoice();
   const { toast } = useToast();
+  
+  const sellerSettings = getSellerSettings();
 
   const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(invoiceFormSchema.extend({
@@ -84,9 +103,9 @@ export default function InvoicesB2B() {
       dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
       invoiceType: "B2B",
       vatRate: "15",
-      sellerName: "",
-      sellerVatNumber: "",
-      sellerAddress: "",
+      sellerName: sellerSettings.sellerName,
+      sellerVatNumber: sellerSettings.sellerVatNumber,
+      sellerAddress: sellerSettings.sellerAddress,
       buyerName: "",
       buyerVatNumber: "",
       buyerAddress: "",
