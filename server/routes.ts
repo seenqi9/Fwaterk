@@ -346,17 +346,26 @@ export async function registerRoutes(
       
       let allUsers: any[];
       
-      // If current user has no ownerId, they are a super admin - show ALL users
-      if (!currentUser?.ownerId) {
+      // Check if current user is the super admin (saad96)
+      const isSuperAdmin = currentUser?.username === "saad96" && !currentUser?.ownerId;
+      
+      if (isSuperAdmin) {
+        // Super admin (saad96) sees ALL users
         allUsers = await storage.getUsers();
-      } else {
-        // Regular admin - only show themselves and their employees
+      } else if (!currentUser?.ownerId) {
+        // Independent admin (not saad96) - show only themselves and their employees
+        // Also hide saad96 from them
         const ownedUsers = await storage.getUsersByOwner(currentUserId);
         allUsers = currentUser ? [currentUser, ...ownedUsers] : ownedUsers;
+      } else {
+        // Employee with users permission - show only themselves
+        allUsers = currentUser ? [currentUser] : [];
       }
       
-      // Remove passwords from response
-      const usersWithoutPasswords = allUsers.map(({ password, ...user }) => user);
+      // Remove passwords from response and hide saad96 from non-super admins
+      const usersWithoutPasswords = allUsers
+        .filter(u => isSuperAdmin || u.username !== "saad96")
+        .map(({ password, ...user }) => user);
       res.json(usersWithoutPasswords);
     } catch (err) {
       console.error(err);
