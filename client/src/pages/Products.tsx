@@ -1,5 +1,6 @@
 import { useProducts, useCreateProduct, useDeleteProduct, useUpdateProduct } from "@/hooks/use-products";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { 
@@ -40,6 +41,8 @@ type Product = {
 };
 
 export default function Products() {
+  const { t, i18n } = useTranslation();
+  const isRTL = i18n.language === 'ar';
   const { data: products, isLoading } = useProducts();
   const [search, setSearch] = useState("");
   const { toast } = useToast();
@@ -75,15 +78,15 @@ export default function Products() {
   const onSubmit = (data: any) => {
     createProduct.mutate(data, {
       onSuccess: () => {
-        toast({ title: "نجاح", description: "تم إضافة المنتج بنجاح" });
+        toast({ title: t('common.success'), description: t('messages.createSuccess') });
         setIsDialogOpen(false);
         form.reset();
       },
       onError: (err) => {
         console.error("Product submission error:", err);
         toast({ 
-          title: "خطأ", 
-          description: "فشل حفظ المنتج. تأكد من إدخال جميع البيانات.",
+          title: t('common.error'), 
+          description: t('messages.error'),
           variant: "destructive"
         });
       }
@@ -94,7 +97,7 @@ export default function Products() {
     if (!editingProduct) return;
     updateProduct.mutate({ id: editingProduct.id, data }, {
       onSuccess: () => {
-        toast({ title: "نجاح", description: "تم تحديث المنتج بنجاح" });
+        toast({ title: t('common.success'), description: t('messages.updateSuccess') });
         setIsEditDialogOpen(false);
         setEditingProduct(null);
         editForm.reset();
@@ -102,8 +105,8 @@ export default function Products() {
       onError: (err) => {
         console.error("Product update error:", err);
         toast({ 
-          title: "خطأ", 
-          description: "فشل تحديث المنتج.",
+          title: t('common.error'), 
+          description: t('messages.error'),
           variant: "destructive"
         });
       }
@@ -127,10 +130,10 @@ export default function Products() {
   );
 
   return (
-    <div className="space-y-6" dir="rtl">
+    <div className="space-y-6" dir={isRTL ? 'rtl' : 'ltr'}>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="text-right">
-          <h1 className="text-3xl font-display font-bold text-foreground">المخزون والمنتجات</h1>
+        <div className={isRTL ? "text-right" : "text-left"}>
+          <h1 className="text-3xl font-display font-bold text-foreground">{t('products.title')}</h1>
           <p className="text-muted-foreground mt-1">إدارة المخزون وقائمة الخدمات والمنتجات الخاصة بك.</p>
         </div>
         
@@ -138,12 +141,12 @@ export default function Products() {
           <DialogTrigger asChild>
             <Button className="gap-2 shadow-lg shadow-primary/20" data-testid="button-add-product">
               <Plus className="w-4 h-4" />
-              إضافة منتج/خدمة
+              {t('products.newProduct')}
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px]" dir="rtl">
+          <DialogContent className="sm:max-w-[425px]" dir={isRTL ? 'rtl' : 'ltr'}>
             <DialogHeader>
-              <DialogTitle className="text-right">إضافة بند جديد</DialogTitle>
+              <DialogTitle className={isRTL ? "text-right" : "text-left"}>{t('products.newProduct')}</DialogTitle>
             </DialogHeader>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -151,10 +154,10 @@ export default function Products() {
                   control={form.control}
                   name="name"
                   render={({ field }) => (
-                    <FormItem className="text-right">
-                      <FormLabel>اسم البند</FormLabel>
+                    <FormItem className={isRTL ? "text-right" : "text-left"}>
+                      <FormLabel>{t('products.productName')}</FormLabel>
                       <FormControl>
-                        <Input placeholder="اسم الخدمة أو المنتج" {...field} className="text-right" data-testid="input-product-name" />
+                        <Input placeholder={t('products.productName')} {...field} className={isRTL ? "text-right" : "text-left"} data-testid="input-product-name" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -164,12 +167,12 @@ export default function Products() {
                   control={form.control}
                   name="description"
                   render={({ field }) => (
-                    <FormItem className="text-right">
-                      <FormLabel>الوصف</FormLabel>
+                    <FormItem className={isRTL ? "text-right" : "text-left"}>
+                      <FormLabel>{t('common.description')}</FormLabel>
                       <FormControl>
                         <Textarea 
-                          placeholder="تفاصيل إضافية..." 
-                          className="resize-none text-right"
+                          placeholder={t('common.description')} 
+                          className={`resize-none ${isRTL ? "text-right" : "text-left"}`}
                           {...field} 
                           value={field.value || ''} 
                           data-testid="input-product-description"
@@ -183,10 +186,10 @@ export default function Products() {
                   control={form.control}
                   name="price"
                   render={({ field }) => (
-                    <FormItem className="text-right">
-                      <FormLabel>سعر الوحدة (ر.س)</FormLabel>
+                    <FormItem className={isRTL ? "text-right" : "text-left"}>
+                      <FormLabel>{t('common.price')}</FormLabel>
                       <FormControl>
-                        <Input type="number" step="0.01" placeholder="0.00" {...field} className="text-right" data-testid="input-product-price" />
+                        <Input type="number" step="0.01" placeholder="0.00" {...field} className={isRTL ? "text-right" : "text-left"} data-testid="input-product-price" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -204,8 +207,8 @@ export default function Products() {
                           data-testid="checkbox-inventory-tracked"
                         />
                       </FormControl>
-                      <div className="space-y-1 leading-none text-right">
-                        <FormLabel>جرد المخزون</FormLabel>
+                      <div className={`space-y-1 leading-none ${isRTL ? "text-right" : "text-left"}`}>
+                        <FormLabel>{t('products.inventoryTracked')}</FormLabel>
                         <FormDescription>
                           فعّل هذا الخيار إذا كان منتجاً ماديّاً يحتاج لتتبع الكمية. اتركه معطّلاً للخدمات.
                         </FormDescription>
@@ -218,14 +221,14 @@ export default function Products() {
                     control={form.control}
                     name="stockQuantity"
                     render={({ field }) => (
-                      <FormItem className="text-right">
-                        <FormLabel>الكمية الحالية في المخزون</FormLabel>
+                      <FormItem className={isRTL ? "text-right" : "text-left"}>
+                        <FormLabel>{t('products.stock')}</FormLabel>
                         <FormControl>
                           <Input 
                             type="number" 
                             {...field} 
                             onChange={e => field.onChange(parseInt(e.target.value) || 0)} 
-                            className="text-right" 
+                            className={isRTL ? "text-right" : "text-left"} 
                             data-testid="input-product-stock"
                           />
                         </FormControl>
@@ -236,10 +239,10 @@ export default function Products() {
                 )}
                 <DialogFooter className="pt-4 flex-row-reverse">
                   <Button type="submit" className="w-full" disabled={createProduct.isPending} data-testid="button-save-product">
-                    حفظ البند
+                    {t('common.save')}
                   </Button>
                   {Object.keys(form.formState.errors).length > 0 && (
-                    <div className="text-red-500 text-xs mt-2 text-right w-full">
+                    <div className={`text-red-500 text-xs mt-2 ${isRTL ? "text-right" : "text-left"} w-full`}>
                       يرجى التحقق من صحة البيانات المدخلة
                     </div>
                   )}
@@ -251,9 +254,9 @@ export default function Products() {
       </div>
 
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="sm:max-w-[425px]" dir="rtl">
+        <DialogContent className="sm:max-w-[425px]" dir={isRTL ? 'rtl' : 'ltr'}>
           <DialogHeader>
-            <DialogTitle className="text-right">تعديل البند</DialogTitle>
+            <DialogTitle className={isRTL ? "text-right" : "text-left"}>{t('common.edit')}</DialogTitle>
           </DialogHeader>
           <Form {...editForm}>
             <form onSubmit={editForm.handleSubmit(onEditSubmit)} className="space-y-4">
@@ -261,10 +264,10 @@ export default function Products() {
                 control={editForm.control}
                 name="name"
                 render={({ field }) => (
-                  <FormItem className="text-right">
-                    <FormLabel>اسم البند</FormLabel>
+                  <FormItem className={isRTL ? "text-right" : "text-left"}>
+                    <FormLabel>{t('products.productName')}</FormLabel>
                     <FormControl>
-                      <Input placeholder="اسم الخدمة أو المنتج" {...field} className="text-right" data-testid="input-edit-product-name" />
+                      <Input placeholder={t('products.productName')} {...field} className={isRTL ? "text-right" : "text-left"} data-testid="input-edit-product-name" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -274,12 +277,12 @@ export default function Products() {
                 control={editForm.control}
                 name="description"
                 render={({ field }) => (
-                  <FormItem className="text-right">
-                    <FormLabel>الوصف</FormLabel>
+                  <FormItem className={isRTL ? "text-right" : "text-left"}>
+                    <FormLabel>{t('common.description')}</FormLabel>
                     <FormControl>
                       <Textarea 
-                        placeholder="تفاصيل إضافية..." 
-                        className="resize-none text-right"
+                        placeholder={t('common.description')} 
+                        className={`resize-none ${isRTL ? "text-right" : "text-left"}`}
                         {...field} 
                         value={field.value || ''} 
                         data-testid="input-edit-product-description"
@@ -293,10 +296,10 @@ export default function Products() {
                 control={editForm.control}
                 name="price"
                 render={({ field }) => (
-                  <FormItem className="text-right">
-                    <FormLabel>سعر الوحدة (ر.س)</FormLabel>
+                  <FormItem className={isRTL ? "text-right" : "text-left"}>
+                    <FormLabel>{t('common.price')}</FormLabel>
                     <FormControl>
-                      <Input type="number" step="0.01" placeholder="0.00" {...field} className="text-right" data-testid="input-edit-product-price" />
+                      <Input type="number" step="0.01" placeholder="0.00" {...field} className={isRTL ? "text-right" : "text-left"} data-testid="input-edit-product-price" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -314,8 +317,8 @@ export default function Products() {
                         data-testid="checkbox-edit-inventory-tracked"
                       />
                     </FormControl>
-                    <div className="space-y-1 leading-none text-right">
-                      <FormLabel>جرد المخزون</FormLabel>
+                    <div className={`space-y-1 leading-none ${isRTL ? "text-right" : "text-left"}`}>
+                      <FormLabel>{t('products.inventoryTracked')}</FormLabel>
                       <FormDescription>
                         فعّل هذا الخيار إذا كان منتجاً ماديّاً يحتاج لتتبع الكمية. اتركه معطّلاً للخدمات.
                       </FormDescription>
@@ -328,14 +331,14 @@ export default function Products() {
                   control={editForm.control}
                   name="stockQuantity"
                   render={({ field }) => (
-                    <FormItem className="text-right">
-                      <FormLabel>الكمية الحالية في المخزون</FormLabel>
+                    <FormItem className={isRTL ? "text-right" : "text-left"}>
+                      <FormLabel>{t('products.stock')}</FormLabel>
                       <FormControl>
                         <Input 
                           type="number" 
                           {...field} 
                           onChange={e => field.onChange(parseInt(e.target.value) || 0)} 
-                          className="text-right" 
+                          className={isRTL ? "text-right" : "text-left"} 
                           data-testid="input-edit-product-stock"
                         />
                       </FormControl>
@@ -346,7 +349,7 @@ export default function Products() {
               )}
               <DialogFooter className="pt-4 flex-row-reverse">
                 <Button type="submit" className="w-full" disabled={updateProduct.isPending} data-testid="button-update-product">
-                  تحديث البند
+                  {t('common.save')}
                 </Button>
               </DialogFooter>
             </form>
@@ -355,10 +358,10 @@ export default function Products() {
       </Dialog>
 
       <div className="relative">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Search className={`absolute ${isRTL ? "right-3" : "left-3"} top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground`} />
         <Input 
-          className="pr-10 bg-card border-border/50 max-w-md text-right" 
-          placeholder="بحث عن بند..." 
+          className={`${isRTL ? "pr-10" : "pl-10"} bg-card border-border/50 max-w-md ${isRTL ? "text-right" : "text-left"}`} 
+          placeholder={t('common.search')} 
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           data-testid="input-search-product"
@@ -374,18 +377,18 @@ export default function Products() {
           <Table>
             <TableHeader className="bg-muted/50">
               <TableRow>
-                <TableHead className="text-right">البند</TableHead>
-                <TableHead className="text-right">النوع</TableHead>
+                <TableHead className={isRTL ? "text-right" : "text-left"}>البند</TableHead>
+                <TableHead className={isRTL ? "text-right" : "text-left"}>النوع</TableHead>
                 <TableHead className="text-center">المخزون</TableHead>
-                <TableHead className="text-left">السعر</TableHead>
+                <TableHead className={isRTL ? "text-left" : "text-right"}>السعر</TableHead>
                 <TableHead className="w-[120px]"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredProducts?.map((product) => (
                 <TableRow key={product.id} className="hover:bg-muted/30 transition-colors group" data-testid={`row-product-${product.id}`}>
-                  <TableCell className="text-right">
-                    <div className="flex items-center gap-3 flex-row-reverse">
+                  <TableCell className={isRTL ? "text-right" : "text-left"}>
+                    <div className={`flex items-center gap-3 ${isRTL ? "flex-row-reverse" : "flex-row"}`}>
                       <div className={cn(
                         "w-10 h-10 rounded-xl flex items-center justify-center",
                         product.isInventoryTracked 
@@ -402,9 +405,9 @@ export default function Products() {
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className={isRTL ? "text-right" : "text-left"}>
                     <Badge variant={product.isInventoryTracked ? "default" : "secondary"}>
-                      {product.isInventoryTracked ? "منتج مجرود" : "خدمة"}
+                      {product.isInventoryTracked ? t('products.trackedProduct') : t('products.service')}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-center">
@@ -421,11 +424,11 @@ export default function Products() {
                       <span className="text-muted-foreground text-xs">—</span>
                     )}
                   </TableCell>
-                  <TableCell className="text-left font-bold">
+                  <TableCell className={isRTL ? "text-left" : "text-right"} style={{fontWeight: "bold"}}>
                     {Number(product.price).toFixed(2)} ر.س
                   </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex items-center gap-1 justify-end">
+                  <TableCell className={isRTL ? "text-right" : "text-left"}>
+                    <div className={`flex items-center gap-1 ${isRTL ? "justify-end" : "justify-start"}`}>
                       <Button 
                         variant="ghost" 
                         size="icon"
@@ -439,7 +442,7 @@ export default function Products() {
                         size="icon" 
                         className="text-red-500 hover:text-red-600 hover:bg-red-50"
                         onClick={() => {
-                          if (confirm("حذف هذا البند؟")) {
+                          if (confirm(`${t('common.delete')}؟`)) {
                             deleteProduct.mutate(product.id);
                           }
                         }}
@@ -454,7 +457,7 @@ export default function Products() {
               {filteredProducts?.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={5} className="h-32 text-center text-muted-foreground">
-                    لا توجد بنود في القائمة.
+                    {t('common.noData')}
                   </TableCell>
                 </TableRow>
               )}

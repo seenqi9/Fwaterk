@@ -1,5 +1,6 @@
 import { useCompanies, useCreateCompany, useDeleteCompany, useUpdateCompany } from "@/hooks/use-companies";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { 
@@ -33,6 +34,8 @@ import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Companies() {
+  const { t, i18n } = useTranslation();
+  const isRTL = i18n.language === 'ar';
   const { data: companies, isLoading } = useCompanies();
   const [search, setSearch] = useState("");
   const { toast } = useToast();
@@ -59,16 +62,16 @@ export default function Companies() {
     try {
       if (editingCompany) {
         await updateCompany.mutateAsync({ id: editingCompany.id, ...data });
-        toast({ title: "تم تحديث الشركة بنجاح" });
+        toast({ title: t('messages.updateSuccess') });
       } else {
         await createCompany.mutateAsync(data);
-        toast({ title: "تمت إضافة الشركة بنجاح" });
+        toast({ title: t('messages.createSuccess') });
       }
       form.reset();
       setEditingCompany(null);
       setIsDialogOpen(false);
     } catch (error) {
-      toast({ title: "حدث خطأ", variant: "destructive" });
+      toast({ title: t('messages.error'), variant: "destructive" });
     }
   };
 
@@ -89,9 +92,9 @@ export default function Companies() {
   const handleDelete = async (id: number) => {
     try {
       await deleteCompany.mutateAsync(id);
-      toast({ title: "تم حذف الشركة بنجاح" });
+      toast({ title: t('messages.deleteSuccess') });
     } catch (error) {
-      toast({ title: "حدث خطأ أثناء الحذف", variant: "destructive" });
+      toast({ title: t('messages.error'), variant: "destructive" });
     }
   };
 
@@ -102,11 +105,11 @@ export default function Companies() {
   ) || [];
 
   return (
-    <div className="p-6 space-y-6" dir="rtl">
+    <div className="p-6 space-y-6" dir={isRTL ? 'rtl' : 'ltr'}>
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold">الشركات</h1>
-          <p className="text-muted-foreground">إدارة الشركات والمؤسسات</p>
+          <h1 className="text-2xl font-bold">{t('companies.title')}</h1>
+          <p className="text-muted-foreground">{t('companies.subtitle')}</p>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={(open) => {
           setIsDialogOpen(open);
@@ -118,12 +121,12 @@ export default function Companies() {
           <DialogTrigger asChild>
             <Button data-testid="button-add-company">
               <Plus className="w-4 h-4 ml-2" />
-              إضافة شركة
+              {t('companies.newCompany')}
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[500px]" dir="rtl">
+          <DialogContent className="sm:max-w-[500px]" dir={isRTL ? 'rtl' : 'ltr'}>
             <DialogHeader>
-              <DialogTitle>{editingCompany ? "تعديل الشركة" : "إضافة شركة جديدة"}</DialogTitle>
+              <DialogTitle>{editingCompany ? t('companies.editTitle') : t('companies.addTitle')}</DialogTitle>
             </DialogHeader>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -132,9 +135,9 @@ export default function Companies() {
                   name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>اسم الشركة *</FormLabel>
+                      <FormLabel>{t('companies.companyName')} *</FormLabel>
                       <FormControl>
-                        <Input placeholder="اسم الشركة" {...field} data-testid="input-company-name" />
+                        <Input placeholder={t('companies.companyName')} {...field} data-testid="input-company-name" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -146,7 +149,7 @@ export default function Companies() {
                     name="email"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>البريد الإلكتروني</FormLabel>
+                        <FormLabel>{t('companies.email')}</FormLabel>
                         <FormControl>
                           <Input type="email" placeholder="email@company.com" {...field} data-testid="input-company-email" />
                         </FormControl>
@@ -159,7 +162,7 @@ export default function Companies() {
                     name="phone"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>رقم الهاتف</FormLabel>
+                        <FormLabel>{t('companies.phone')}</FormLabel>
                         <FormControl>
                           <Input placeholder="05xxxxxxxx" {...field} data-testid="input-company-phone" />
                         </FormControl>
@@ -173,9 +176,9 @@ export default function Companies() {
                   name="address"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>العنوان</FormLabel>
+                      <FormLabel>{t('companies.address')}</FormLabel>
                       <FormControl>
-                        <Input placeholder="العنوان" {...field} data-testid="input-company-address" />
+                        <Input placeholder={t('companies.address')} {...field} data-testid="input-company-address" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -187,9 +190,9 @@ export default function Companies() {
                     name="taxNumber"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>الرقم الضريبي</FormLabel>
+                        <FormLabel>{t('companies.vatNumber')}</FormLabel>
                         <FormControl>
-                          <Input placeholder="الرقم الضريبي" {...field} data-testid="input-company-tax" />
+                          <Input placeholder={t('companies.vatNumber')} {...field} data-testid="input-company-tax" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -200,9 +203,9 @@ export default function Companies() {
                     name="commercialRegister"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>السجل التجاري</FormLabel>
+                        <FormLabel>{t('companies.commercialReg')}</FormLabel>
                         <FormControl>
-                          <Input placeholder="رقم السجل التجاري" {...field} data-testid="input-company-cr" />
+                          <Input placeholder={t('companies.commercialReg')} {...field} data-testid="input-company-cr" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -214,9 +217,9 @@ export default function Companies() {
                   name="contactPerson"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>الشخص المسؤول</FormLabel>
+                      <FormLabel>{t('companies.contactPerson')}</FormLabel>
                       <FormControl>
-                        <Input placeholder="اسم الشخص المسؤول" {...field} data-testid="input-company-contact" />
+                        <Input placeholder={t('companies.contactPerson')} {...field} data-testid="input-company-contact" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -224,7 +227,7 @@ export default function Companies() {
                 />
                 <DialogFooter>
                   <Button type="submit" disabled={createCompany.isPending || updateCompany.isPending} data-testid="button-save-company">
-                    {createCompany.isPending || updateCompany.isPending ? "جاري الحفظ..." : editingCompany ? "تحديث" : "إضافة"}
+                    {createCompany.isPending || updateCompany.isPending ? t('messages.saving') : editingCompany ? t('common.edit') : t('common.add')}
                   </Button>
                 </DialogFooter>
               </form>
@@ -234,12 +237,12 @@ export default function Companies() {
       </div>
 
       <div className="relative max-w-sm">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Search className={`absolute ${isRTL ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground`} />
         <Input
-          placeholder="بحث عن شركة..."
+          placeholder={t('common.search')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="pr-9"
+          className={isRTL ? 'pr-9' : 'pl-9'}
           data-testid="input-search-company"
         />
       </div>
@@ -248,11 +251,11 @@ export default function Companies() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="text-right">اسم الشركة</TableHead>
-              <TableHead className="text-right">البريد الإلكتروني</TableHead>
-              <TableHead className="text-right">رقم الهاتف</TableHead>
-              <TableHead className="text-right">الرقم الضريبي</TableHead>
-              <TableHead className="text-right">الشخص المسؤول</TableHead>
+              <TableHead className={isRTL ? 'text-right' : 'text-left'}>{t('companies.companyName')}</TableHead>
+              <TableHead className={isRTL ? 'text-right' : 'text-left'}>{t('companies.email')}</TableHead>
+              <TableHead className={isRTL ? 'text-right' : 'text-left'}>{t('companies.phone')}</TableHead>
+              <TableHead className={isRTL ? 'text-right' : 'text-left'}>{t('companies.vatNumber')}</TableHead>
+              <TableHead className={isRTL ? 'text-right' : 'text-left'}>{t('companies.contactPerson')}</TableHead>
               <TableHead className="w-[70px]"></TableHead>
             </TableRow>
           </TableHeader>
@@ -271,7 +274,7 @@ export default function Companies() {
             ) : filteredCompanies.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                  لا توجد شركات
+                  {t('companies.noCompanies')}
                 </TableCell>
               </TableRow>
             ) : (
@@ -327,7 +330,7 @@ export default function Companies() {
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onClick={() => handleEdit(company)} data-testid={`button-edit-company-${company.id}`}>
                           <Pencil className="w-4 h-4 ml-2" />
-                          تعديل
+                          {t('common.edit')}
                         </DropdownMenuItem>
                         <DropdownMenuItem 
                           onClick={() => handleDelete(company.id)}
@@ -335,7 +338,7 @@ export default function Companies() {
                           data-testid={`button-delete-company-${company.id}`}
                         >
                           <Trash2 className="w-4 h-4 ml-2" />
-                          حذف
+                          {t('common.delete')}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>

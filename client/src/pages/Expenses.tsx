@@ -1,5 +1,6 @@
 import { useExpenses, useCreateExpense, useDeleteExpense } from "@/hooks/use-expenses";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { 
@@ -30,6 +31,8 @@ import { format } from "date-fns";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function Expenses() {
+  const { t, i18n } = useTranslation();
+  const isRTL = i18n.language === 'ar';
   const { data: expenses, isLoading } = useExpenses();
   const [search, setSearch] = useState("");
   const [dateFrom, setDateFrom] = useState("");
@@ -39,14 +42,18 @@ export default function Expenses() {
   const deleteExpense = useDeleteExpense();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-  const categories = ["إيجار", "مرافق", "رواتب", "برمجيات", "تسويق", "سفر", "مستلزمات", "أخرى"];
+  const categoryKeys = ["rent", "utilities", "salaries", "supplies", "marketing", "other"];
+  const categories = categoryKeys.map(key => ({
+    key,
+    label: t(`expenses.categories.${key}`)
+  }));
 
   const form = useForm({
     resolver: zodResolver(insertExpenseSchema),
     defaultValues: {
       description: "",
       amount: "",
-      category: "أخرى",
+      category: "other",
       date: new Date().toISOString().split('T')[0],
     },
   });
@@ -54,7 +61,7 @@ export default function Expenses() {
   const onSubmit = (data: any) => {
     createExpense.mutate(data, {
       onSuccess: () => {
-        toast({ title: "نجاح", description: "تم تسجيل المصروف" });
+        toast({ title: t('common.success'), description: t('messages.createSuccess') });
         setIsDialogOpen(false);
         form.reset();
       }
@@ -75,8 +82,8 @@ export default function Expenses() {
   const downloadReport = () => {
     if (!filteredExpenses || filteredExpenses.length === 0) {
       toast({
-        title: "لا توجد مصروفات",
-        description: "لا توجد مصروفات لتصديرها في الفترة المحددة",
+        title: t('expenses.title'),
+        description: "No expenses to export",
         variant: "destructive",
       });
       return;
@@ -127,29 +134,29 @@ export default function Expenses() {
     
     doc.save(`expenses-report-${format(new Date(), "yyyy-MM-dd")}.pdf`);
     toast({
-      title: "تم تحميل التقرير",
-      description: `تم تصدير ${filteredExpenses.length} مصروف`,
+      title: t('common.success'),
+      description: `Exported ${filteredExpenses.length} expenses`,
     });
   };
 
   return (
-    <div className="space-y-6" dir="rtl">
+    <div className="space-y-6" dir={isRTL ? 'rtl' : 'ltr'}>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="text-right">
-          <h1 className="text-3xl font-display font-bold text-foreground">المصروفات</h1>
-          <p className="text-muted-foreground mt-1">تتبع مصروفات عملك.</p>
+        <div className={isRTL ? "text-right" : "text-left"}>
+          <h1 className="text-3xl font-display font-bold text-foreground">{t('expenses.title')}</h1>
+          <p className="text-muted-foreground mt-1">Track your business expenses.</p>
         </div>
         
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button className="gap-2 shadow-lg shadow-primary/20">
               <Plus className="w-4 h-4" />
-              إضافة مصروف
+              {t('expenses.newExpense')}
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px]" dir="rtl">
+          <DialogContent className="sm:max-w-[425px]" dir={isRTL ? 'rtl' : 'ltr'}>
             <DialogHeader>
-              <DialogTitle className="text-right">تسجيل مصروف جديد</DialogTitle>
+              <DialogTitle className={isRTL ? "text-right" : "text-left"}>{t('expenses.newExpense')}</DialogTitle>
             </DialogHeader>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -157,10 +164,10 @@ export default function Expenses() {
                   control={form.control}
                   name="description"
                   render={({ field }) => (
-                    <FormItem className="text-right">
-                      <FormLabel>الوصف</FormLabel>
+                    <FormItem className={isRTL ? "text-right" : "text-left"}>
+                      <FormLabel>{t('common.description')}</FormLabel>
                       <FormControl>
-                        <Input placeholder="أدوات مكتبية، إيجار، إلخ." {...field} className="text-right" />
+                        <Input placeholder="Office supplies, rent, etc." {...field} className={isRTL ? "text-right" : "text-left"} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -171,10 +178,10 @@ export default function Expenses() {
                     control={form.control}
                     name="amount"
                     render={({ field }) => (
-                      <FormItem className="text-right">
-                        <FormLabel>المبلغ (ر.س)</FormLabel>
+                      <FormItem className={isRTL ? "text-right" : "text-left"}>
+                        <FormLabel>{t('common.amount')} (SAR)</FormLabel>
                         <FormControl>
-                          <Input type="number" step="0.01" placeholder="0.00" {...field} className="text-right" />
+                          <Input type="number" step="0.01" placeholder="0.00" {...field} className={isRTL ? "text-right" : "text-left"} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -184,17 +191,17 @@ export default function Expenses() {
                     control={form.control}
                     name="category"
                     render={({ field }) => (
-                      <FormItem className="text-right">
-                        <FormLabel>الفئة</FormLabel>
+                      <FormItem className={isRTL ? "text-right" : "text-left"}>
+                        <FormLabel>{t('expenses.category')}</FormLabel>
                         <Select onValueChange={field.onChange} defaultValue={field.value}>
                           <FormControl>
-                            <SelectTrigger dir="rtl">
-                              <SelectValue placeholder="اختر الفئة" />
+                            <SelectTrigger dir={isRTL ? "rtl" : "ltr"}>
+                              <SelectValue placeholder={t('expenses.category')} />
                             </SelectTrigger>
                           </FormControl>
-                          <SelectContent dir="rtl">
+                          <SelectContent dir={isRTL ? "rtl" : "ltr"}>
                             {categories.map(cat => (
-                              <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                              <SelectItem key={cat.key} value={cat.key}>{cat.label}</SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
@@ -207,18 +214,18 @@ export default function Expenses() {
                   control={form.control}
                   name="date"
                   render={({ field }) => (
-                    <FormItem className="text-right">
-                      <FormLabel>التاريخ</FormLabel>
+                    <FormItem className={isRTL ? "text-right" : "text-left"}>
+                      <FormLabel>{t('common.date')}</FormLabel>
                       <FormControl>
-                        <Input type="date" {...field} className="text-right" />
+                        <Input type="date" {...field} className={isRTL ? "text-right" : "text-left"} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-                <DialogFooter className="pt-4 flex-row-reverse">
+                <DialogFooter className={`pt-4 ${isRTL ? "flex-row-reverse" : ""}`}>
                   <Button type="submit" className="w-full" disabled={createExpense.isPending}>
-                    حفظ المصروف
+                    {t('common.save')}
                   </Button>
                 </DialogFooter>
               </form>
@@ -229,17 +236,17 @@ export default function Expenses() {
 
       <div className="flex flex-wrap items-center gap-4 mb-4">
         <div className="relative max-w-xs">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Search className={`absolute ${isRTL ? "right-3" : "left-3"} top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground`} />
           <Input
-            placeholder="بحث..."
+            placeholder={t('common.search')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pr-9"
+            className={isRTL ? "pr-9" : "pl-9"}
             data-testid="input-search-expense"
           />
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-sm text-muted-foreground">من:</span>
+          <span className="text-sm text-muted-foreground">{t('common.from')}:</span>
           <Input
             type="date"
             value={dateFrom}
@@ -249,7 +256,7 @@ export default function Expenses() {
           />
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-sm text-muted-foreground">إلى:</span>
+          <span className="text-sm text-muted-foreground">{t('common.to')}:</span>
           <Input
             type="date"
             value={dateTo}
@@ -266,7 +273,7 @@ export default function Expenses() {
           data-testid="button-download-report"
         >
           <FileDown className="h-4 w-4" />
-          تحميل التقرير
+          Download Report
         </Button>
       </div>
 
@@ -279,36 +286,36 @@ export default function Expenses() {
           <Table>
             <TableHeader className="bg-muted/50">
               <TableRow>
-                <TableHead className="text-right">الوصف</TableHead>
-                <TableHead className="text-right">الفئة</TableHead>
-                <TableHead className="text-right">التاريخ</TableHead>
-                <TableHead className="text-left">المبلغ</TableHead>
+                <TableHead className={isRTL ? "text-right" : "text-left"}>{t('common.description')}</TableHead>
+                <TableHead className={isRTL ? "text-right" : "text-left"}>{t('expenses.category')}</TableHead>
+                <TableHead className={isRTL ? "text-right" : "text-left"}>{t('common.date')}</TableHead>
+                <TableHead className={isRTL ? "text-left" : "text-right"}>{t('common.amount')}</TableHead>
                 <TableHead className="w-[80px]"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredExpenses?.map((expense) => (
                 <TableRow key={expense.id} className="hover:bg-muted/30 transition-colors group">
-                  <TableCell className="text-right font-medium">
+                  <TableCell className={isRTL ? "text-right" : "text-left"}>
                     {expense.description}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className={isRTL ? "text-right" : "text-left"}>
                     <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground bg-muted px-2 py-1 rounded-md border border-border/50">
-                      {expense.category}
+                      {t(`expenses.categories.${expense.category}`)}
                     </span>
                   </TableCell>
-                  <TableCell className="text-right text-sm text-muted-foreground">
+                  <TableCell className={isRTL ? "text-right" : "text-left"}>
                     {format(new Date(expense.date), "MMM d, yyyy")}
                   </TableCell>
-                  <TableCell className="text-left font-bold text-red-600">
-                    -{Number(expense.amount).toFixed(2)} ر.س
+                  <TableCell className={isRTL ? "text-left" : "text-right"}>
+                    <span className="font-bold text-red-600">-{Number(expense.amount).toFixed(2)} SAR</span>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className={isRTL ? "text-right" : "text-left"}>
                     <Button 
                       variant="ghost" size="icon" 
                       className="text-red-500 hover:text-red-600 hover:bg-red-50"
                       onClick={() => {
-                        if (confirm("حذف هذا السجل؟")) {
+                        if (confirm(t('messages.confirmDelete'))) {
                           deleteExpense.mutate(expense.id);
                         }
                       }}
@@ -321,7 +328,7 @@ export default function Expenses() {
               {filteredExpenses?.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={5} className="h-32 text-center text-muted-foreground">
-                    لا يوجد مصروفات مسجلة.
+                    {t('common.noData')}
                   </TableCell>
                 </TableRow>
               )}

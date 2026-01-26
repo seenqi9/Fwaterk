@@ -1,6 +1,7 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useTranslation } from "react-i18next";
 import { 
   Table, 
   TableBody, 
@@ -42,6 +43,8 @@ type UserData = {
 
 export default function UsersPage() {
   const { user } = useAuth();
+  const { t, i18n } = useTranslation();
+  const isRTL = i18n.language === 'ar';
   const [showAddForm, setShowAddForm] = useState(false);
   const { toast } = useToast();
   
@@ -74,15 +77,15 @@ export default function UsersPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/users"] });
       toast({
-        title: "نجاح",
-        description: "تم إنشاء المستخدم بنجاح",
+        title: t('common.success'),
+        description: t('users.createSuccess'),
       });
       setShowAddForm(false);
       resetForm();
     },
     onError: (error: Error) => {
       toast({
-        title: "خطأ",
+        title: t('common.error'),
         description: error.message,
         variant: "destructive",
       });
@@ -96,13 +99,13 @@ export default function UsersPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/users"] });
       toast({
-        title: "نجاح",
-        description: "تم حذف المستخدم بنجاح",
+        title: t('common.success'),
+        description: t('users.deleteSuccess'),
       });
     },
     onError: (error: Error) => {
       toast({
-        title: "خطأ",
+        title: t('common.error'),
         description: error.message,
         variant: "destructive",
       });
@@ -117,13 +120,13 @@ export default function UsersPage() {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/users"] });
       toast({
-        title: "نجاح",
-        description: data.isActive ? "تم تفعيل الحساب" : "تم تعطيل الحساب",
+        title: t('common.success'),
+        description: data.isActive ? t('users.userActivated') : t('users.userDeactivated'),
       });
     },
     onError: (error: Error) => {
       toast({
-        title: "خطأ",
+        title: t('common.error'),
         description: error.message,
         variant: "destructive",
       });
@@ -163,21 +166,21 @@ export default function UsersPage() {
   };
 
   const permissionConfig = [
-    { key: "invoices", label: "الفواتير", icon: FileText, description: "إنشاء وإدارة الفواتير" },
-    { key: "products", label: "المنتجات", icon: Package, description: "إدارة المخزون والمنتجات" },
-    { key: "clients", label: "العملاء", icon: Users, description: "إدارة العملاء الأفراد" },
-    { key: "companies", label: "الشركات", icon: Building2, description: "إدارة الشركات والمؤسسات" },
-    { key: "expenses", label: "المصروفات", icon: Wallet, description: "تسجيل المصروفات" },
-    { key: "reports", label: "التقارير", icon: BarChart3, description: "عرض التقارير والإحصائيات" },
-    { key: "settings", label: "الإعدادات", icon: Settings, description: "تعديل إعدادات النظام" },
-    { key: "users", label: "المستخدمين", icon: Users, description: "إدارة حسابات المستخدمين" },
+    { key: "invoices", icon: FileText },
+    { key: "products", icon: Package },
+    { key: "clients", icon: Users },
+    { key: "companies", icon: Building2 },
+    { key: "expenses", icon: Wallet },
+    { key: "reports", icon: BarChart3 },
+    { key: "settings", icon: Settings },
+    { key: "users", icon: Users },
   ];
 
   const isSuperAdmin = (user as any)?.isSuperAdmin === true;
 
   if (showAddForm) {
     return (
-      <div className="space-y-6" dir="rtl">
+      <div className="space-y-6" dir={isRTL ? 'rtl' : 'ltr'}>
         <div className="flex items-center gap-4">
           <Button 
             variant="ghost" 
@@ -186,11 +189,11 @@ export default function UsersPage() {
             data-testid="button-back"
           >
             <ArrowRight className="w-4 h-4" />
-            رجوع
+            {t('users.back')}
           </Button>
           <div>
-            <h1 className="text-2xl font-bold">إضافة مستخدم جديد</h1>
-            <p className="text-muted-foreground">أدخل بيانات المستخدم الجديد وحدد صلاحياته</p>
+            <h1 className="text-2xl font-bold">{t('users.addNewUser')}</h1>
+            <p className="text-muted-foreground">{t('users.enterUserData')}</p>
           </div>
         </div>
 
@@ -199,84 +202,84 @@ export default function UsersPage() {
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label htmlFor="username" className="text-right block">اسم المستخدم *</Label>
+                  <Label htmlFor="username" className={`${isRTL ? "text-right" : "text-left"} block`}>{t('auth.username')} *</Label>
                   <Input 
                     id="username"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    className="text-right" 
-                    placeholder="اسم المستخدم لتسجيل الدخول" 
+                    className={isRTL ? "text-right" : "text-left"} 
+                    placeholder={t('auth.username')} 
                     data-testid="input-username"
                     required
                   />
                 </div>
                 
                 <div className="space-y-2">
-                  <Label htmlFor="password" className="text-right block">كلمة المرور *</Label>
+                  <Label htmlFor="password" className={`${isRTL ? "text-right" : "text-left"} block`}>{t('auth.password')} *</Label>
                   <Input 
                     id="password"
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="text-right" 
-                    placeholder="6 أحرف على الأقل" 
+                    className={isRTL ? "text-right" : "text-left"} 
+                    placeholder={isRTL ? "6 أحرف على الأقل" : "At least 6 characters"} 
                     data-testid="input-password"
                     required
                   />
                 </div>
                 
                 <div className="space-y-2">
-                  <Label htmlFor="firstName" className="text-right block">الاسم الأول</Label>
+                  <Label htmlFor="firstName" className={`${isRTL ? "text-right" : "text-left"} block`}>{t('users.firstName')}</Label>
                   <Input 
                     id="firstName"
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
-                    className="text-right" 
+                    className={isRTL ? "text-right" : "text-left"} 
                     data-testid="input-firstName"
                   />
                 </div>
                 
                 <div className="space-y-2">
-                  <Label htmlFor="lastName" className="text-right block">الكنية</Label>
+                  <Label htmlFor="lastName" className={`${isRTL ? "text-right" : "text-left"} block`}>{t('users.lastName')}</Label>
                   <Input 
                     id="lastName"
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
-                    className="text-right" 
+                    className={isRTL ? "text-right" : "text-left"} 
                     data-testid="input-lastName"
                   />
                 </div>
                 
                 <div className="space-y-2 md:col-span-2">
-                  <Label htmlFor="email" className="text-right block">البريد الإلكتروني</Label>
+                  <Label htmlFor="email" className={`${isRTL ? "text-right" : "text-left"} block`}>{t('users.email')}</Label>
                   <Input 
                     id="email"
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="text-right" 
+                    className={isRTL ? "text-right" : "text-left"} 
                     data-testid="input-email"
                   />
                 </div>
               </div>
 
               {isSuperAdmin && (
-                <div className="flex flex-row-reverse items-center justify-end gap-3 rounded-lg border p-4 bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
+                <div className={`flex ${isRTL ? "flex-row-reverse" : "flex-row"} items-center justify-end gap-3 rounded-lg border p-4 bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800`}>
                   <Checkbox
                     id="isAdmin"
                     checked={isAdmin}
                     onCheckedChange={(checked) => setIsAdmin(checked as boolean)}
                     data-testid="checkbox-is-admin"
                   />
-                  <div className="space-y-0.5 text-right">
-                    <Label htmlFor="isAdmin" className="font-medium cursor-pointer text-blue-700 dark:text-blue-300">مدير مستقل</Label>
-                    <p className="text-sm text-blue-600 dark:text-blue-400">سيكون له حساب مستقل ببيانات منفصلة ويستطيع إضافة موظفين</p>
+                  <div className={`space-y-0.5 ${isRTL ? "text-right" : "text-left"}`}>
+                    <Label htmlFor="isAdmin" className="font-medium cursor-pointer text-blue-700 dark:text-blue-300">{t('users.independentAdmin')}</Label>
+                    <p className="text-sm text-blue-600 dark:text-blue-400">{t('users.independentAdminDesc')}</p>
                   </div>
                 </div>
               )}
 
               <div className="space-y-3">
-                <p className="text-right text-base font-semibold">الصلاحيات</p>
+                <p className={`${isRTL ? "text-right" : "text-left"} text-base font-semibold`}>{t('users.permissions')}</p>
                 <div className="rounded-lg border bg-card">
                   {permissionConfig.map((perm, index) => {
                     const Icon = perm.icon;
@@ -290,8 +293,8 @@ export default function UsersPage() {
                           <Icon className="h-4 w-4" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="font-medium text-sm">{perm.label}</p>
-                          <p className="text-xs text-muted-foreground">{perm.description}</p>
+                          <p className="font-medium text-sm">{t(`users.permissionsList.${perm.key}`)}</p>
+                          <p className="text-xs text-muted-foreground">{t(`users.permissionsDescriptions.${perm.key}`)}</p>
                         </div>
                         <Switch
                           checked={permissions[permKey]}
@@ -304,13 +307,13 @@ export default function UsersPage() {
                 </div>
               </div>
 
-              <div className="flex flex-row-reverse gap-3 pt-4">
+              <div className={`flex ${isRTL ? "flex-row-reverse" : "flex-row"} gap-3 pt-4`}>
                 <Button type="submit" disabled={createUserMutation.isPending} className="gap-2" data-testid="button-submit-user">
                   {createUserMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />}
-                  إضافة المستخدم
+                  {t('users.addUser')}
                 </Button>
                 <Button type="button" variant="outline" onClick={() => { setShowAddForm(false); resetForm(); }}>
-                  إلغاء
+                  {t('common.cancel')}
                 </Button>
               </div>
             </form>
@@ -321,16 +324,16 @@ export default function UsersPage() {
   }
 
   return (
-    <div className="space-y-6" dir="rtl">
+    <div className="space-y-6" dir={isRTL ? 'rtl' : 'ltr'}>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="text-right">
-          <h1 className="text-3xl font-display font-bold text-foreground">المستخدمين</h1>
-          <p className="text-muted-foreground mt-1">إدارة حسابات المستخدمين وصلاحياتهم.</p>
+        <div className={isRTL ? "text-right" : "text-left"}>
+          <h1 className="text-3xl font-display font-bold text-foreground">{t('users.title')}</h1>
+          <p className="text-muted-foreground mt-1">{t('users.subtitle')}</p>
         </div>
 
         <Button className="gap-2 shadow-lg shadow-primary/20" onClick={() => setShowAddForm(true)} data-testid="button-add-user">
           <UserPlus className="w-4 h-4" />
-          إضافة مستخدم
+          {t('users.newUser')}
         </Button>
       </div>
 
@@ -344,52 +347,52 @@ export default function UsersPage() {
           <Table>
             <TableHeader className="bg-muted/50">
               <TableRow>
-                <TableHead className="text-right">المستخدم</TableHead>
-                <TableHead className="text-right">اسم الدخول</TableHead>
-                <TableHead className="text-right">البريد الإلكتروني</TableHead>
-                <TableHead className="text-right">الدور</TableHead>
-                <TableHead className="text-right">الحالة</TableHead>
-                <TableHead className="text-right">الإجراءات</TableHead>
+                <TableHead className={isRTL ? "text-right" : "text-left"}>{t('users.userName')}</TableHead>
+                <TableHead className={isRTL ? "text-right" : "text-left"}>{t('users.loginName')}</TableHead>
+                <TableHead className={isRTL ? "text-right" : "text-left"}>{t('users.email')}</TableHead>
+                <TableHead className={isRTL ? "text-right" : "text-left"}>{t('users.role')}</TableHead>
+                <TableHead className={isRTL ? "text-right" : "text-left"}>{t('common.status')}</TableHead>
+                <TableHead className={isRTL ? "text-right" : "text-left"}>{t('users.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {users?.map((u) => (
                 <TableRow key={u.id}>
-                  <TableCell className="text-right">
-                    <div className="flex items-center gap-3 flex-row-reverse">
+                  <TableCell className={isRTL ? "text-right" : "text-left"}>
+                    <div className={`flex items-center gap-3 ${isRTL ? "flex-row-reverse" : "flex-row"}`}>
                       <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold">
                         {u.firstName?.[0] || u.username?.[0]?.toUpperCase()}
                       </div>
                       <span className="font-semibold">{u.firstName} {u.lastName}</span>
                     </div>
                   </TableCell>
-                  <TableCell className="text-right font-mono text-muted-foreground">{u.username}</TableCell>
-                  <TableCell className="text-right text-muted-foreground">{u.email || "-"}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className={`${isRTL ? "text-right" : "text-left"} font-mono text-muted-foreground`}>{u.username}</TableCell>
+                  <TableCell className={`${isRTL ? "text-right" : "text-left"} text-muted-foreground`}>{u.email || "-"}</TableCell>
+                  <TableCell className={isRTL ? "text-right" : "text-left"}>
                     {!u.ownerId ? (
-                      <div className="flex items-center gap-2 justify-end text-blue-600 font-medium">
-                        <span>مدير</span>
+                      <div className={`flex items-center gap-2 ${isRTL ? "justify-end" : "justify-start"} text-blue-600 font-medium`}>
+                        <span>{t('users.admin')}</span>
                         <ShieldCheck className="w-4 h-4" />
                       </div>
                     ) : (
-                      <span className="text-muted-foreground">موظف</span>
+                      <span className="text-muted-foreground">{t('users.employee')}</span>
                     )}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className={isRTL ? "text-right" : "text-left"}>
                     {u.isActive !== false ? (
                       <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-green-100 text-green-700 text-sm">
                         <span className="w-2 h-2 rounded-full bg-green-500"></span>
-                        مفعّل
+                        {t('users.active')}
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-red-100 text-red-700 text-sm">
                         <span className="w-2 h-2 rounded-full bg-red-500"></span>
-                        معطّل
+                        {t('users.inactive')}
                       </span>
                     )}
                   </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex items-center gap-1 justify-end">
+                  <TableCell className={isRTL ? "text-right" : "text-left"}>
+                    <div className={`flex items-center gap-1 ${isRTL ? "justify-end" : "justify-start"}`}>
                       {isSuperAdmin && u.id !== user?.id && (
                         <Button 
                           variant="ghost" 
@@ -397,7 +400,7 @@ export default function UsersPage() {
                           onClick={() => toggleActiveMutation.mutate(u.id)}
                           disabled={toggleActiveMutation.isPending}
                           data-testid={`button-toggle-user-${u.id}`}
-                          title={u.isActive !== false ? "تعطيل الحساب" : "تفعيل الحساب"}
+                          title={u.isActive !== false ? t('users.disable') : t('users.enable')}
                         >
                           <Power className={`w-4 h-4 ${u.isActive !== false ? 'text-orange-500' : 'text-green-500'}`} />
                         </Button>

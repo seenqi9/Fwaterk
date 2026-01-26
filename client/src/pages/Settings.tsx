@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,8 @@ const colorPresets = [
 ];
 
 export default function Settings() {
+  const { t, i18n } = useTranslation();
+  const isRTL = i18n.language === 'ar';
   const { toast } = useToast();
   const { user } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -47,25 +50,25 @@ export default function Settings() {
       return res.json();
     },
     onSuccess: () => {
-      toast({ title: "نجاح", description: "تم تغيير كلمة المرور بنجاح" });
+      toast({ title: t('common.success'), description: t('messages.updateSuccess') });
       setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
     },
     onError: (error: Error) => {
-      toast({ title: "خطأ", description: error.message, variant: "destructive" });
+      toast({ title: t('common.error'), description: error.message, variant: "destructive" });
     },
   });
 
   const handleChangePassword = () => {
     if (!passwordForm.currentPassword || !passwordForm.newPassword) {
-      toast({ title: "خطأ", description: "جميع الحقول مطلوبة", variant: "destructive" });
+      toast({ title: t('common.error'), description: t('messages.required'), variant: "destructive" });
       return;
     }
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      toast({ title: "خطأ", description: "كلمة المرور الجديدة غير متطابقة", variant: "destructive" });
+      toast({ title: t('common.error'), description: t('messages.error'), variant: "destructive" });
       return;
     }
     if (passwordForm.newPassword.length < 6) {
-      toast({ title: "خطأ", description: "كلمة المرور يجب أن تكون 6 أحرف على الأقل", variant: "destructive" });
+      toast({ title: t('common.error'), description: t('messages.error'), variant: "destructive" });
       return;
     }
     changePasswordMutation.mutate({
@@ -105,7 +108,7 @@ export default function Settings() {
     const file = event.target.files?.[0];
     if (file) {
       if (file.size > 2 * 1024 * 1024) {
-        toast({ title: "خطأ", description: "حجم الملف يجب أن يكون أقل من 2 ميجابايت", variant: "destructive" });
+        toast({ title: t('common.error'), description: t('messages.error'), variant: "destructive" });
         return;
       }
       
@@ -113,7 +116,7 @@ export default function Settings() {
       reader.onload = (e) => {
         const base64 = e.target?.result as string;
         setInvoiceSettings({ ...invoiceSettings, logoUrl: base64 });
-        toast({ title: "نجاح", description: "تم رفع الشعار بنجاح" });
+        toast({ title: t('common.success'), description: t('messages.saveSuccess') });
       };
       reader.readAsDataURL(file);
     }
@@ -133,93 +136,93 @@ export default function Settings() {
       secondaryColor: preset.secondary,
       accentColor: preset.accent,
     });
-    toast({ title: "نجاح", description: `تم تطبيق نظام الألوان "${preset.name}"` });
+    toast({ title: t('common.success'), description: t('messages.updateSuccess') });
   };
 
   const handleSaveInvoiceSettings = () => {
     localStorage.setItem('invoiceSettings', JSON.stringify(invoiceSettings));
-    toast({ title: "نجاح", description: "تم حفظ إعدادات الفاتورة بنجاح" });
+    toast({ title: t('common.success'), description: t('messages.saveSuccess') });
   };
 
   const handleSaveTaxSettings = () => {
     localStorage.setItem('taxSettings', JSON.stringify(taxSettings));
-    toast({ title: "نجاح", description: "تم حفظ إعدادات الضريبة بنجاح" });
+    toast({ title: t('common.success'), description: t('messages.saveSuccess') });
   };
 
   return (
-    <div className="space-y-6" dir="rtl">
-      <div className="text-right">
+    <div className="space-y-6" dir={isRTL ? 'rtl' : 'ltr'}>
+      <div className={isRTL ? "text-right" : "text-left"}>
         <h1 className="text-3xl font-display font-bold text-foreground flex items-center gap-3">
           <SettingsIcon className="w-8 h-8" />
-          الإعدادات
+          {t('settings.title')}
         </h1>
-        <p className="text-muted-foreground mt-1">إدارة إعدادات النظام والفواتير والضرائب.</p>
+        <p className="text-muted-foreground mt-1">{t('settings.subtitle')}</p>
       </div>
 
       <Tabs defaultValue="invoice-design" className="w-full">
         <TabsList className="grid w-full grid-cols-3 max-w-lg">
           <TabsTrigger value="invoice-design" className="flex items-center gap-2">
             <FileText className="w-4 h-4" />
-            تصميم الفاتورة
+            {t('settings.invoiceDesign')}
           </TabsTrigger>
           <TabsTrigger value="tax-settings" className="flex items-center gap-2">
             <Calculator className="w-4 h-4" />
-            إعدادات الضريبة
+            {t('settings.taxSettings')}
           </TabsTrigger>
           <TabsTrigger value="account" className="flex items-center gap-2">
             <KeyRound className="w-4 h-4" />
-            الحساب
+            {t('settings.account')}
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value="invoice-design" className="mt-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-right">تصميم الفاتورة</CardTitle>
-              <CardDescription className="text-right">
-                تخصيص مظهر الفواتير وإضافة معلومات الشركة
+              <CardTitle className={isRTL ? "text-right" : "text-left"}>{t('settings.invoiceDesign')}</CardTitle>
+              <CardDescription className={isRTL ? "text-right" : "text-left"}>
+                {t('settings.subtitle')}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label htmlFor="companyName" className="text-right block">اسم الشركة</Label>
+                  <Label htmlFor="companyName" className={isRTL ? "text-right block" : "text-left block"}>{t('settings.companyName')}</Label>
                   <Input
                     id="companyName"
                     value={invoiceSettings.companyName}
                     onChange={(e) => setInvoiceSettings({ ...invoiceSettings, companyName: e.target.value })}
-                    className="text-right"
+                    className={isRTL ? "text-right" : "text-left"}
                     data-testid="input-company-name"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="companyPhone" className="text-right block">رقم الهاتف</Label>
+                  <Label htmlFor="companyPhone" className={isRTL ? "text-right block" : "text-left block"}>{t('common.phone') || 'Phone'}</Label>
                   <Input
                     id="companyPhone"
                     value={invoiceSettings.companyPhone}
                     onChange={(e) => setInvoiceSettings({ ...invoiceSettings, companyPhone: e.target.value })}
-                    className="text-right"
+                    className={isRTL ? "text-right" : "text-left"}
                     data-testid="input-company-phone"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="companyEmail" className="text-right block">البريد الإلكتروني</Label>
+                  <Label htmlFor="companyEmail" className={isRTL ? "text-right block" : "text-left block"}>{t('common.email') || 'Email'}</Label>
                   <Input
                     id="companyEmail"
                     type="email"
                     value={invoiceSettings.companyEmail}
                     onChange={(e) => setInvoiceSettings({ ...invoiceSettings, companyEmail: e.target.value })}
-                    className="text-right"
+                    className={isRTL ? "text-right" : "text-left"}
                     data-testid="input-company-email"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="invoicePrefix" className="text-right block">بادئة رقم الفاتورة</Label>
+                  <Label htmlFor="invoicePrefix" className={isRTL ? "text-right block" : "text-left block"}>{t('invoices.invoiceNumber')}</Label>
                   <Input
                     id="invoicePrefix"
                     value={invoiceSettings.invoicePrefix}
                     onChange={(e) => setInvoiceSettings({ ...invoiceSettings, invoicePrefix: e.target.value })}
-                    className="text-right"
+                    className={isRTL ? "text-right" : "text-left"}
                     placeholder="INV-"
                     data-testid="input-invoice-prefix"
                   />
@@ -227,40 +230,40 @@ export default function Settings() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="companyAddress" className="text-right block">عنوان الشركة</Label>
+                <Label htmlFor="companyAddress" className={isRTL ? "text-right block" : "text-left block"}>{t('settings.companyAddress')}</Label>
                 <Textarea
                   id="companyAddress"
                   value={invoiceSettings.companyAddress}
                   onChange={(e) => setInvoiceSettings({ ...invoiceSettings, companyAddress: e.target.value })}
-                  className="text-right resize-none"
+                  className={isRTL ? "text-right resize-none" : "text-left resize-none"}
                   rows={2}
                   data-testid="input-company-address"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="invoiceNotes" className="text-right block">ملاحظات أسفل الفاتورة</Label>
+                <Label htmlFor="invoiceNotes" className={isRTL ? "text-right block" : "text-left block"}>{t('common.notes')}</Label>
                 <Textarea
                   id="invoiceNotes"
                   value={invoiceSettings.invoiceNotes}
                   onChange={(e) => setInvoiceSettings({ ...invoiceSettings, invoiceNotes: e.target.value })}
-                  className="text-right resize-none"
+                  className={isRTL ? "text-right resize-none" : "text-left resize-none"}
                   rows={2}
                   data-testid="input-invoice-notes"
                 />
               </div>
 
               <div className="space-y-4 border-t pt-4">
-                <h3 className="font-semibold text-right flex items-center gap-2">
+                <h3 className={`font-semibold ${isRTL ? 'text-right' : 'text-left'} flex items-center gap-2`}>
                   <Upload className="w-5 h-5" />
-                  الشعار
+                  {t('settings.logoUpload')}
                 </h3>
                 <div className="flex flex-col items-center gap-4 p-6 border-2 border-dashed rounded-lg bg-muted/30">
                   {invoiceSettings.logoUrl ? (
                     <div className="relative">
                       <img 
                         src={invoiceSettings.logoUrl} 
-                        alt="شعار الشركة" 
+                        alt={t('settings.logoUpload')}
                         className="max-w-[200px] max-h-[100px] object-contain rounded-lg shadow-md"
                       />
                       <Button
@@ -274,10 +277,10 @@ export default function Settings() {
                       </Button>
                     </div>
                   ) : (
-                    <div className="text-center">
+                    <div className={`${isRTL ? 'text-right' : 'text-left'} text-center`}>
                       <Upload className="w-12 h-12 mx-auto text-muted-foreground mb-2" />
-                      <p className="text-sm text-muted-foreground">اضغط لرفع الشعار</p>
-                      <p className="text-xs text-muted-foreground">PNG, JPG - أقل من 2 ميجابايت</p>
+                      <p className="text-sm text-muted-foreground">{t('messages.loading') || 'Upload your logo'}</p>
+                      <p className="text-xs text-muted-foreground">PNG, JPG - 2MB max</p>
                     </div>
                   )}
                   <input
@@ -296,15 +299,15 @@ export default function Settings() {
                     data-testid="button-upload-logo"
                   >
                     <Upload className="w-4 h-4" />
-                    {invoiceSettings.logoUrl ? "تغيير الشعار" : "رفع الشعار"}
+                    {invoiceSettings.logoUrl ? t('settings.removeLogo') : t('settings.logoUpload')}
                   </Button>
                 </div>
               </div>
 
               <div className="space-y-4 border-t pt-4">
-                <h3 className="font-semibold text-right flex items-center gap-2">
+                <h3 className={`font-semibold ${isRTL ? 'text-right' : 'text-left'} flex items-center gap-2`}>
                   <Palette className="w-5 h-5" />
-                  ألوان الفاتورة
+                  {t('settings.colorScheme')}
                 </h3>
                 <div className="grid grid-cols-4 md:grid-cols-8 gap-3">
                   {colorPresets.map((preset) => (
@@ -324,7 +327,7 @@ export default function Settings() {
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
                   <div className="space-y-2">
-                    <Label className="text-right block text-sm">اللون الرئيسي</Label>
+                    <Label className={isRTL ? "text-right block text-sm" : "text-left block text-sm"}>{t('settings.primaryColor')}</Label>
                     <Popover>
                       <PopoverTrigger asChild>
                         <button
@@ -335,8 +338,8 @@ export default function Settings() {
                             className="w-10 h-10 rounded-lg shadow-inner border-2 border-white"
                             style={{ backgroundColor: invoiceSettings.primaryColor || "#3B82F6" }}
                           />
-                          <div className="flex-1 text-right">
-                            <p className="text-sm font-medium">اللون الرئيسي</p>
+                          <div className={`flex-1 ${isRTL ? 'text-right' : 'text-left'}`}>
+                            <p className="text-sm font-medium">{t('settings.primaryColor')}</p>
                             <p className="text-xs text-muted-foreground font-mono" dir="ltr">{invoiceSettings.primaryColor || "#3B82F6"}</p>
                           </div>
                         </button>
@@ -358,7 +361,7 @@ export default function Settings() {
                     </Popover>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-right block text-sm">اللون الثانوي</Label>
+                    <Label className={isRTL ? "text-right block text-sm" : "text-left block text-sm"}>{t('settings.secondaryColor')}</Label>
                     <Popover>
                       <PopoverTrigger asChild>
                         <button
@@ -369,8 +372,8 @@ export default function Settings() {
                             className="w-10 h-10 rounded-lg shadow-inner border-2 border-white"
                             style={{ backgroundColor: invoiceSettings.secondaryColor || "#60A5FA" }}
                           />
-                          <div className="flex-1 text-right">
-                            <p className="text-sm font-medium">اللون الثانوي</p>
+                          <div className={`flex-1 ${isRTL ? 'text-right' : 'text-left'}`}>
+                            <p className="text-sm font-medium">{t('settings.secondaryColor')}</p>
                             <p className="text-xs text-muted-foreground font-mono" dir="ltr">{invoiceSettings.secondaryColor || "#60A5FA"}</p>
                           </div>
                         </button>
@@ -392,7 +395,7 @@ export default function Settings() {
                     </Popover>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-right block text-sm">لون التمييز</Label>
+                    <Label className={isRTL ? "text-right block text-sm" : "text-left block text-sm"}>{t('settings.accentColor')}</Label>
                     <Popover>
                       <PopoverTrigger asChild>
                         <button
@@ -403,8 +406,8 @@ export default function Settings() {
                             className="w-10 h-10 rounded-lg shadow-inner border-2 border-white"
                             style={{ backgroundColor: invoiceSettings.accentColor || "#1D4ED8" }}
                           />
-                          <div className="flex-1 text-right">
-                            <p className="text-sm font-medium">لون التمييز</p>
+                          <div className={`flex-1 ${isRTL ? 'text-right' : 'text-left'}`}>
+                            <p className="text-sm font-medium">{t('settings.accentColor')}</p>
                             <p className="text-xs text-muted-foreground font-mono" dir="ltr">{invoiceSettings.accentColor || "#1D4ED8"}</p>
                           </div>
                         </button>
@@ -429,9 +432,9 @@ export default function Settings() {
               </div>
 
               <div className="space-y-4 border-t pt-4">
-                <h3 className="font-semibold text-right">خيارات العرض</h3>
+                <h3 className={`font-semibold ${isRTL ? 'text-right' : 'text-left'}`}>{t('settings.displayOptions')}</h3>
                 <div className="flex items-center gap-3">
-                  <Label htmlFor="showLogo" className="cursor-pointer flex-1 text-right">إظهار الشعار في الفاتورة</Label>
+                  <Label htmlFor="showLogo" className={`cursor-pointer flex-1 ${isRTL ? 'text-right' : 'text-left'}`}>{t('settings.showLogo')}</Label>
                   <Switch
                     id="showLogo"
                     checked={invoiceSettings.showLogo}
@@ -440,7 +443,7 @@ export default function Settings() {
                   />
                 </div>
                 <div className="flex items-center gap-3">
-                  <Label htmlFor="showQRCode" className="cursor-pointer flex-1 text-right">إظهار رمز QR في الفاتورة</Label>
+                  <Label htmlFor="showQRCode" className={`cursor-pointer flex-1 ${isRTL ? 'text-right' : 'text-left'}`}>{t('settings.showQR')}</Label>
                   <Switch
                     id="showQRCode"
                     checked={invoiceSettings.showQRCode}
@@ -450,10 +453,10 @@ export default function Settings() {
                 </div>
               </div>
 
-              <div className="flex justify-start pt-4">
+              <div className={`flex ${isRTL ? 'justify-start' : 'justify-start'} pt-4`}>
                 <Button onClick={handleSaveInvoiceSettings} className="flex items-center gap-2" data-testid="button-save-invoice-settings">
                   <Save className="w-4 h-4" />
-                  حفظ الإعدادات
+                  {t('common.save')}
                 </Button>
               </div>
             </CardContent>
@@ -463,16 +466,16 @@ export default function Settings() {
         <TabsContent value="tax-settings" className="mt-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-right">إعدادات الضريبة</CardTitle>
-              <CardDescription className="text-right">
-                تكوين إعدادات ضريبة القيمة المضافة والضرائب الأخرى
+              <CardTitle className={isRTL ? "text-right" : "text-left"}>{t('settings.taxSettings')}</CardTitle>
+              <CardDescription className={isRTL ? "text-right" : "text-left"}>
+                {t('settings.subtitle')}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="flex items-center gap-4 p-4 bg-muted rounded-lg">
-                <div className="flex-1 text-right">
-                  <Label htmlFor="enableTax" className="cursor-pointer font-semibold">تفعيل الضريبة</Label>
-                  <p className="text-sm text-muted-foreground">تفعيل أو تعطيل حساب الضريبة على الفواتير</p>
+                <div className={`flex-1 ${isRTL ? 'text-right' : 'text-left'}`}>
+                  <Label htmlFor="enableTax" className="cursor-pointer font-semibold">{t('settings.enableTax')}</Label>
+                  <p className="text-sm text-muted-foreground">{t('messages.error') || 'Toggle tax on or off'}</p>
                 </div>
                 <Switch
                   id="enableTax"
@@ -486,23 +489,23 @@ export default function Settings() {
                 <div className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                      <Label htmlFor="taxName" className="text-right block">اسم الضريبة</Label>
+                      <Label htmlFor="taxName" className={isRTL ? "text-right block" : "text-left block"}>{t('settings.taxName')}</Label>
                       <Input
                         id="taxName"
                         value={taxSettings.taxName}
                         onChange={(e) => setTaxSettings({ ...taxSettings, taxName: e.target.value })}
-                        className="text-right"
+                        className={isRTL ? "text-right" : "text-left"}
                         data-testid="input-tax-name"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="taxRate" className="text-right block">نسبة الضريبة (%)</Label>
+                      <Label htmlFor="taxRate" className={isRTL ? "text-right block" : "text-left block"}>{t('settings.taxRate')}</Label>
                       <Input
                         id="taxRate"
                         type="number"
                         value={taxSettings.taxRate}
                         onChange={(e) => setTaxSettings({ ...taxSettings, taxRate: e.target.value })}
-                        className="text-right"
+                        className={isRTL ? "text-right" : "text-left"}
                         min="0"
                         max="100"
                         data-testid="input-tax-rate"
@@ -511,21 +514,21 @@ export default function Settings() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="taxNumber" className="text-right block">الرقم الضريبي</Label>
+                    <Label htmlFor="taxNumber" className={isRTL ? "text-right block" : "text-left block"}>{t('settings.taxNumber')}</Label>
                     <Input
                       id="taxNumber"
                       value={taxSettings.taxNumber}
                       onChange={(e) => setTaxSettings({ ...taxSettings, taxNumber: e.target.value })}
-                      className="text-right"
-                      placeholder="أدخل الرقم الضريبي للشركة"
+                      className={isRTL ? "text-right" : "text-left"}
+                      placeholder="Enter tax number"
                       data-testid="input-tax-number"
                     />
                   </div>
 
                   <div className="space-y-4 border-t pt-4">
-                    <h3 className="font-semibold text-right">خيارات الضريبة</h3>
+                    <h3 className={`font-semibold ${isRTL ? 'text-right' : 'text-left'}`}>{t('settings.taxOptions')}</h3>
                     <div className="flex items-center gap-3">
-                      <Label htmlFor="includeTaxInPrice" className="cursor-pointer flex-1 text-right">الأسعار شاملة الضريبة</Label>
+                      <Label htmlFor="includeTaxInPrice" className={`cursor-pointer flex-1 ${isRTL ? 'text-right' : 'text-left'}`}>{t('settings.includeTaxInPrice')}</Label>
                       <Switch
                         id="includeTaxInPrice"
                         checked={taxSettings.includeTaxInPrice}
@@ -534,7 +537,7 @@ export default function Settings() {
                       />
                     </div>
                     <div className="flex items-center gap-3">
-                      <Label htmlFor="showTaxBreakdown" className="cursor-pointer flex-1 text-right">إظهار تفصيل الضريبة في الفاتورة</Label>
+                      <Label htmlFor="showTaxBreakdown" className={`cursor-pointer flex-1 ${isRTL ? 'text-right' : 'text-left'}`}>{t('settings.showTaxBreakdown')}</Label>
                       <Switch
                         id="showTaxBreakdown"
                         checked={taxSettings.showTaxBreakdown}
@@ -546,10 +549,10 @@ export default function Settings() {
                 </div>
               )}
 
-              <div className="flex justify-start pt-4">
+              <div className={`flex ${isRTL ? 'justify-start' : 'justify-start'} pt-4`}>
                 <Button onClick={handleSaveTaxSettings} className="flex items-center gap-2" data-testid="button-save-tax-settings">
                   <Save className="w-4 h-4" />
-                  حفظ الإعدادات
+                  {t('common.save')}
                 </Button>
               </div>
             </CardContent>
@@ -559,65 +562,65 @@ export default function Settings() {
         <TabsContent value="account" className="mt-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-right">إعدادات الحساب</CardTitle>
-              <CardDescription className="text-right">
-                إدارة بيانات حسابك وتغيير كلمة المرور
+              <CardTitle className={isRTL ? "text-right" : "text-left"}>{t('settings.account')}</CardTitle>
+              <CardDescription className={isRTL ? "text-right" : "text-left"}>
+                {t('settings.subtitle')}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="rounded-lg border bg-muted/30 p-4 space-y-2">
-                <Label className="text-muted-foreground text-sm">معلومات الحساب</Label>
+                <Label className="text-muted-foreground text-sm">{t('settings.companyInfo')}</Label>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <span className="text-sm text-muted-foreground">اسم المستخدم:</span>
+                    <span className="text-sm text-muted-foreground">{t('common.name')}:</span>
                     <p className="font-medium">{user?.username}</p>
                   </div>
                   <div>
-                    <span className="text-sm text-muted-foreground">الاسم:</span>
+                    <span className="text-sm text-muted-foreground">{t('common.name')}:</span>
                     <p className="font-medium">{user?.firstName} {user?.lastName}</p>
                   </div>
                 </div>
               </div>
 
               <div className="space-y-4">
-                <Label className="text-base font-semibold block">تغيير كلمة المرور</Label>
+                <Label className={`text-base font-semibold block ${isRTL ? 'text-right' : 'text-left'}`}>{t('settings.changePassword')}</Label>
                 <div className="grid gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="currentPassword" className="text-right block">كلمة المرور الحالية</Label>
+                    <Label htmlFor="currentPassword" className={isRTL ? "text-right block" : "text-left block"}>{t('settings.currentPassword')}</Label>
                     <Input
                       id="currentPassword"
                       type="password"
                       value={passwordForm.currentPassword}
                       onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
-                      className="text-right max-w-md"
+                      className={`${isRTL ? "text-right" : "text-left"} max-w-md`}
                       data-testid="input-current-password"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="newPassword" className="text-right block">كلمة المرور الجديدة</Label>
+                    <Label htmlFor="newPassword" className={isRTL ? "text-right block" : "text-left block"}>{t('settings.newPassword')}</Label>
                     <Input
                       id="newPassword"
                       type="password"
                       value={passwordForm.newPassword}
                       onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
-                      className="text-right max-w-md"
-                      placeholder="6 أحرف على الأقل"
+                      className={`${isRTL ? "text-right" : "text-left"} max-w-md`}
+                      placeholder="6+ characters"
                       data-testid="input-new-password"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="confirmPassword" className="text-right block">تأكيد كلمة المرور الجديدة</Label>
+                    <Label htmlFor="confirmPassword" className={isRTL ? "text-right block" : "text-left block"}>{t('settings.confirmPassword')}</Label>
                     <Input
                       id="confirmPassword"
                       type="password"
                       value={passwordForm.confirmPassword}
                       onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
-                      className="text-right max-w-md"
+                      className={`${isRTL ? "text-right" : "text-left"} max-w-md`}
                       data-testid="input-confirm-password"
                     />
                   </div>
                 </div>
-                <div className="flex justify-start pt-2">
+                <div className={`flex ${isRTL ? 'justify-start' : 'justify-start'} pt-2`}>
                   <Button 
                     onClick={handleChangePassword} 
                     disabled={changePasswordMutation.isPending}
@@ -629,7 +632,7 @@ export default function Settings() {
                     ) : (
                       <KeyRound className="w-4 h-4" />
                     )}
-                    تغيير كلمة المرور
+                    {t('settings.changePassword')}
                   </Button>
                 </div>
               </div>

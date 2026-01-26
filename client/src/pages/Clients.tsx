@@ -1,5 +1,6 @@
 import { useClients, useCreateClient, useDeleteClient, useUpdateClient } from "@/hooks/use-clients";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { 
@@ -33,6 +34,8 @@ import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Clients() {
+  const { t, i18n } = useTranslation();
+  const isRTL = i18n.language === 'ar';
   const { data: clients, isLoading } = useClients();
   const [search, setSearch] = useState("");
   const { toast } = useToast();
@@ -56,7 +59,7 @@ export default function Clients() {
     if (editingClient) {
       updateClient.mutate({ id: editingClient.id, ...data }, {
         onSuccess: () => {
-          toast({ title: "نجاح", description: "تم تحديث العميل بنجاح" });
+          toast({ title: t('common.success'), description: t('messages.updateSuccess') });
           setIsDialogOpen(false);
           setEditingClient(null);
           form.reset();
@@ -65,7 +68,7 @@ export default function Clients() {
     } else {
       createClient.mutate(data, {
         onSuccess: () => {
-          toast({ title: "نجاح", description: "تم إضافة العميل بنجاح" });
+          toast({ title: t('common.success'), description: t('messages.createSuccess') });
           setIsDialogOpen(false);
           form.reset();
         }
@@ -79,11 +82,11 @@ export default function Clients() {
   );
 
   return (
-    <div className="space-y-6" dir="rtl">
+    <div className="space-y-6" dir={isRTL ? 'rtl' : 'ltr'}>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="text-right">
-          <h1 className="text-3xl font-display font-bold text-foreground">العملاء</h1>
-          <p className="text-muted-foreground mt-1">إدارة قاعدة بيانات العملاء الخاصة بك.</p>
+        <div className={isRTL ? "text-right" : "text-left"}>
+          <h1 className="text-3xl font-display font-bold text-foreground">{t('clients.title')}</h1>
+          <p className="text-muted-foreground mt-1">{t('clients.subtitle')}</p>
         </div>
         
         <Dialog open={isDialogOpen} onOpenChange={(open) => {
@@ -96,12 +99,12 @@ export default function Clients() {
           <DialogTrigger asChild>
             <Button className="gap-2 shadow-lg shadow-primary/20">
               <Plus className="w-4 h-4" />
-              إضافة عميل
+              {t('clients.newClient')}
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px]" dir="rtl">
+          <DialogContent className="sm:max-w-[425px]" dir={isRTL ? 'rtl' : 'ltr'}>
             <DialogHeader>
-              <DialogTitle className="text-right">{editingClient ? "تعديل عميل" : "إضافة عميل جديد"}</DialogTitle>
+              <DialogTitle className={isRTL ? "text-right" : "text-left"}>{editingClient ? t('common.edit') : t('clients.newClient')}</DialogTitle>
             </DialogHeader>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -109,10 +112,10 @@ export default function Clients() {
                   control={form.control}
                   name="name"
                   render={({ field }) => (
-                    <FormItem className="text-right">
-                      <FormLabel>الاسم</FormLabel>
+                    <FormItem className={isRTL ? "text-right" : "text-left"}>
+                      <FormLabel>{t('clients.clientName')}</FormLabel>
                       <FormControl>
-                        <Input placeholder="شركة المثال" {...field} className="text-right" />
+                        <Input placeholder="شركة المثال" {...field} className={isRTL ? "text-right" : "text-left"} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -122,10 +125,10 @@ export default function Clients() {
                   control={form.control}
                   name="email"
                   render={({ field }) => (
-                    <FormItem className="text-right">
-                      <FormLabel>البريد الإلكتروني</FormLabel>
+                    <FormItem className={isRTL ? "text-right" : "text-left"}>
+                      <FormLabel>{t('clients.email')}</FormLabel>
                       <FormControl>
-                        <Input type="email" placeholder="contact@example.com" {...field} value={field.value || ''} className="text-right" />
+                        <Input type="email" placeholder="contact@example.com" {...field} value={field.value || ''} className={isRTL ? "text-right" : "text-left"} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -135,10 +138,10 @@ export default function Clients() {
                   control={form.control}
                   name="phone"
                   render={({ field }) => (
-                    <FormItem className="text-right">
-                      <FormLabel>رقم الهاتف</FormLabel>
+                    <FormItem className={isRTL ? "text-right" : "text-left"}>
+                      <FormLabel>{t('clients.phone')}</FormLabel>
                       <FormControl>
-                        <Input placeholder="+966..." {...field} value={field.value || ''} className="text-right" />
+                        <Input placeholder="+966..." {...field} value={field.value || ''} className={isRTL ? "text-right" : "text-left"} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -148,10 +151,10 @@ export default function Clients() {
                   control={form.control}
                   name="address"
                   render={({ field }) => (
-                    <FormItem className="text-right">
-                      <FormLabel>العنوان</FormLabel>
+                    <FormItem className={isRTL ? "text-right" : "text-left"}>
+                      <FormLabel>{t('clients.address')}</FormLabel>
                       <FormControl>
-                        <Input placeholder="الرياض، المملكة العربية السعودية" {...field} value={field.value || ''} className="text-right" />
+                        <Input placeholder="الرياض، المملكة العربية السعودية" {...field} value={field.value || ''} className={isRTL ? "text-right" : "text-left"} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -159,7 +162,7 @@ export default function Clients() {
                 />
                 <DialogFooter className="pt-4 flex-row-reverse">
                   <Button type="submit" className="w-full" disabled={createClient.isPending || updateClient.isPending}>
-                    {editingClient ? "تحديث العميل" : "حفظ العميل"}
+                    {editingClient ? t('common.edit') : t('common.save')}
                   </Button>
                 </DialogFooter>
               </form>
@@ -169,10 +172,10 @@ export default function Clients() {
       </div>
 
       <div className="relative">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Search className={`absolute ${isRTL ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground`} />
         <Input 
-          className="pr-10 bg-card border-border/50 max-w-md text-right" 
-          placeholder="بحث بالاسم أو البريد الإلكتروني..." 
+          className={`${isRTL ? 'pr-10' : 'pl-10'} bg-card border-border/50 max-w-md ${isRTL ? 'text-right' : 'text-left'}`} 
+          placeholder={t('common.search')} 
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -187,42 +190,42 @@ export default function Clients() {
           <Table>
             <TableHeader className="bg-muted/50">
               <TableRow>
-                <TableHead className="text-right">العميل</TableHead>
-                <TableHead className="text-right">التواصل</TableHead>
-                <TableHead className="text-right">العنوان</TableHead>
+                <TableHead className={isRTL ? "text-right" : "text-left"}>{t('clients.clientName')}</TableHead>
+                <TableHead className={isRTL ? "text-right" : "text-left"}>{t('common.actions')}</TableHead>
+                <TableHead className={isRTL ? "text-right" : "text-left"}>{t('clients.address')}</TableHead>
                 <TableHead className="w-[100px]"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredClients?.map((client) => (
                 <TableRow key={client.id} className="hover:bg-muted/30 transition-colors group">
-                  <TableCell className="text-right">
-                    <div className="flex items-center gap-3 flex-row-reverse">
+                  <TableCell className={isRTL ? "text-right" : "text-left"}>
+                    <div className={`flex items-center gap-3 ${isRTL ? 'flex-row-reverse' : 'flex-row'}`}>
                       <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
                         {client.name[0]}
                       </div>
                       <span className="font-semibold">{client.name}</span>
                     </div>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className={isRTL ? "text-right" : "text-left"}>
                     <div className="space-y-1">
                       {client.email && (
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground justify-end">
+                        <div className={`flex items-center gap-2 text-sm text-muted-foreground ${isRTL ? 'justify-end' : 'justify-start'}`}>
                           <span>{client.email}</span>
                           <Mail className="w-3 h-3" />
                         </div>
                       )}
                       {client.phone && (
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground justify-end">
+                        <div className={`flex items-center gap-2 text-sm text-muted-foreground ${isRTL ? 'justify-end' : 'justify-start'}`}>
                           <span>{client.phone}</span>
                           <Phone className="w-3 h-3" />
                         </div>
                       )}
                     </div>
                   </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground justify-end">
-                      <span>{client.address || "غير متوفر"}</span>
+                  <TableCell className={isRTL ? "text-right" : "text-left"}>
+                    <div className={`flex items-center gap-2 text-sm text-muted-foreground ${isRTL ? 'justify-end' : 'justify-start'}`}>
+                      <span>{client.address || t('common.noData')}</span>
                       <MapPin className="w-3 h-3" />
                     </div>
                   </TableCell>
@@ -233,7 +236,7 @@ export default function Clients() {
                           <MoreHorizontal className="w-4 h-4" />
                         </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" dir="rtl">
+                      <DropdownMenuContent align="end">
                         <DropdownMenuItem onClick={() => {
                           setEditingClient(client);
                           form.reset({
@@ -243,20 +246,20 @@ export default function Clients() {
                             address: client.address || "",
                           });
                           setIsDialogOpen(true);
-                        }} className="text-right">
+                        }} className={isRTL ? "text-right" : "text-left"}>
                           <Pencil className="w-4 h-4 ml-2" />
-                          تعديل
+                          {t('common.edit')}
                         </DropdownMenuItem>
                         <DropdownMenuItem 
-                          className="text-red-600 focus:text-red-600 text-right"
+                          className={`text-red-600 focus:text-red-600 ${isRTL ? "text-right" : "text-left"}`}
                           onClick={() => {
-                            if (confirm("هل أنت متأكد من حذف هذا العميل؟")) {
+                            if (confirm(t('clients.deleteConfirm'))) {
                               deleteClient.mutate(client.id);
                             }
                           }}
                         >
                           <Trash2 className="w-4 h-4 ml-2" />
-                          حذف
+                          {t('common.delete')}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -266,7 +269,7 @@ export default function Clients() {
               {filteredClients?.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={4} className="h-32 text-center text-muted-foreground">
-                    لا يوجد عملاء.
+                    {t('common.noData')}
                   </TableCell>
                 </TableRow>
               )}

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -75,6 +76,8 @@ interface Product {
 const COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899'];
 
 export default function Reports() {
+  const { t, i18n } = useTranslation();
+  const isRTL = i18n.language === 'ar';
   const [dateRange, setDateRange] = useState("month");
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString());
 
@@ -164,7 +167,7 @@ export default function Reports() {
 
   const downloadExpensesReport = () => {
     if (expenseCategoryData.length === 0) {
-      toast({ title: "لا توجد مصروفات", description: "لا توجد مصروفات لتصديرها", variant: "destructive" });
+      toast({ title: t('reports.noExpenses'), description: t('reports.noExpensesToExport'), variant: "destructive" });
       return;
     }
     const doc = new jsPDF();
@@ -193,12 +196,12 @@ export default function Reports() {
     });
     
     doc.save(`expenses-report-${selectedYear}.pdf`);
-    toast({ title: "تم تحميل التقرير", description: "تم تصدير تقرير المصروفات" });
+    toast({ title: t('reports.reportDownloaded'), description: t('reports.expensesReportExported') });
   };
 
   const downloadClientsReport = () => {
     if (topClients.length === 0) {
-      toast({ title: "لا توجد بيانات", description: "لا توجد بيانات عملاء", variant: "destructive" });
+      toast({ title: t('common.noData'), description: t('reports.noClientsData'), variant: "destructive" });
       return;
     }
     const doc = new jsPDF();
@@ -229,12 +232,12 @@ export default function Reports() {
     });
     
     doc.save(`top-clients-report-${format(new Date(), "yyyy-MM-dd")}.pdf`);
-    toast({ title: "تم تحميل التقرير", description: "تم تصدير تقرير العملاء" });
+    toast({ title: t('reports.reportDownloaded'), description: t('reports.clientsReportExported') });
   };
 
   const downloadInventoryReport = () => {
     if (products.length === 0) {
-      toast({ title: "لا توجد منتجات", description: "لا توجد منتجات لتصديرها", variant: "destructive" });
+      toast({ title: t('reports.noProducts'), description: t('reports.noProductsToExport'), variant: "destructive" });
       return;
     }
     const doc = new jsPDF();
@@ -269,7 +272,7 @@ export default function Reports() {
     });
     
     doc.save(`inventory-report-${format(new Date(), "yyyy-MM-dd")}.pdf`);
-    toast({ title: "تم تحميل التقرير", description: "تم تصدير تقرير المخزون" });
+    toast({ title: t('reports.reportDownloaded'), description: t('reports.inventoryReportExported') });
   };
 
   const downloadSalesReport = () => {
@@ -304,7 +307,7 @@ export default function Reports() {
     });
     
     doc.save(`sales-report-${selectedYear}.pdf`);
-    toast({ title: "تم تحميل التقرير", description: "تم تصدير تقرير المبيعات" });
+    toast({ title: t('reports.reportDownloaded'), description: t('reports.salesReportExported') });
   };
 
   return (
@@ -313,9 +316,9 @@ export default function Reports() {
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
             <BarChart3 className="w-7 h-7 text-primary" />
-            التقارير
+            {t('reports.title')}
           </h1>
-          <p className="text-muted-foreground mt-1">تحليلات وإحصائيات شاملة لنشاطك التجاري</p>
+          <p className="text-muted-foreground mt-1">{t('reports.analyticsSubtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
           <Select value={selectedYear} onValueChange={setSelectedYear}>
@@ -336,9 +339,9 @@ export default function Reports() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-green-600 dark:text-green-400 font-medium">إجمالي الإيرادات</p>
+                <p className="text-sm text-green-600 dark:text-green-400 font-medium">{t('dashboard.totalRevenue')}</p>
                 <p className="text-2xl font-bold text-green-700 dark:text-green-300 mt-1">
-                  {totalRevenue.toLocaleString()} ر.س
+                  {totalRevenue.toLocaleString()} {t('dashboard.sar')}
                 </p>
               </div>
               <div className="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center">
@@ -352,9 +355,9 @@ export default function Reports() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-red-600 dark:text-red-400 font-medium">إجمالي المصروفات</p>
+                <p className="text-sm text-red-600 dark:text-red-400 font-medium">{t('dashboard.totalExpenses')}</p>
                 <p className="text-2xl font-bold text-red-700 dark:text-red-300 mt-1">
-                  {totalExpenses.toLocaleString()} ر.س
+                  {totalExpenses.toLocaleString()} {t('dashboard.sar')}
                 </p>
               </div>
               <div className="w-12 h-12 rounded-full bg-red-500/20 flex items-center justify-center">
@@ -368,9 +371,9 @@ export default function Reports() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className={`text-sm font-medium ${netProfit >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-orange-600 dark:text-orange-400'}`}>صافي الربح</p>
+                <p className={`text-sm font-medium ${netProfit >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-orange-600 dark:text-orange-400'}`}>{t('dashboard.netProfit')}</p>
                 <p className={`text-2xl font-bold mt-1 ${netProfit >= 0 ? 'text-blue-700 dark:text-blue-300' : 'text-orange-700 dark:text-orange-300'}`}>
-                  {netProfit.toLocaleString()} ر.س
+                  {netProfit.toLocaleString()} {t('dashboard.sar')}
                 </p>
               </div>
               <div className={`w-12 h-12 rounded-full flex items-center justify-center ${netProfit >= 0 ? 'bg-blue-500/20' : 'bg-orange-500/20'}`}>
@@ -388,11 +391,11 @@ export default function Reports() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-amber-600 dark:text-amber-400 font-medium">فواتير معلقة</p>
+                <p className="text-sm text-amber-600 dark:text-amber-400 font-medium">{t('reports.pendingInvoices')}</p>
                 <p className="text-2xl font-bold text-amber-700 dark:text-amber-300 mt-1">
-                  {pendingAmount.toLocaleString()} ر.س
+                  {pendingAmount.toLocaleString()} {t('dashboard.sar')}
                 </p>
-                <p className="text-xs text-amber-600/70 mt-1">{pendingInvoices.length} فاتورة</p>
+                <p className="text-xs text-amber-600/70 mt-1">{pendingInvoices.length} {t('reports.invoiceUnit')}</p>
               </div>
               <div className="w-12 h-12 rounded-full bg-amber-500/20 flex items-center justify-center">
                 <Receipt className="w-6 h-6 text-amber-600" />
@@ -406,37 +409,37 @@ export default function Reports() {
         <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:inline-grid gap-1">
           <TabsTrigger value="sales" className="flex items-center gap-2" data-testid="tab-sales">
             <Receipt className="w-4 h-4" />
-            <span className="hidden sm:inline">المبيعات</span>
+            <span className="hidden sm:inline">{t('reports.salesReport')}</span>
           </TabsTrigger>
           <TabsTrigger value="expenses" className="flex items-center gap-2" data-testid="tab-expenses">
             <Wallet className="w-4 h-4" />
-            <span className="hidden sm:inline">المصروفات</span>
+            <span className="hidden sm:inline">{t('reports.expensesReport')}</span>
           </TabsTrigger>
           <TabsTrigger value="clients" className="flex items-center gap-2" data-testid="tab-clients">
             <Users className="w-4 h-4" />
-            <span className="hidden sm:inline">العملاء</span>
+            <span className="hidden sm:inline">{t('clients.title')}</span>
           </TabsTrigger>
           <TabsTrigger value="inventory" className="flex items-center gap-2" data-testid="tab-inventory">
             <Package className="w-4 h-4" />
-            <span className="hidden sm:inline">المخزون</span>
+            <span className="hidden sm:inline">{t('products.stock')}</span>
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value="sales" className="space-y-4">
-          <div className="flex justify-end mb-2">
+          <div className={`flex ${isRTL ? 'justify-start' : 'justify-end'} mb-2`}>
             <Button variant="outline" size="sm" onClick={downloadSalesReport} className="gap-2" data-testid="button-download-sales">
               <FileDown className="h-4 w-4" />
-              تحميل تقرير المبيعات
+              {t('reports.export')}
             </Button>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <Card className="lg:col-span-2">
               <CardHeader>
-                <CardTitle className="text-lg">الإيرادات والمصروفات الشهرية</CardTitle>
-                <CardDescription>مقارنة الإيرادات بالمصروفات خلال السنة</CardDescription>
+                <CardTitle className="text-lg">{t('reports.monthlyRevenue')}</CardTitle>
+                <CardDescription>{t('reports.revenueVsExpenses')}</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="h-80" dir="ltr">
+                <div className="h-80" dir={isRTL ? 'rtl' : 'ltr'}>
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={monthlyData}>
                       <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
@@ -457,11 +460,11 @@ export default function Reports() {
 
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">حالة الفواتير</CardTitle>
-                <CardDescription>توزيع الفواتير حسب الحالة</CardDescription>
+                <CardTitle className="text-lg">{t('reports.invoiceStatus')}</CardTitle>
+                <CardDescription>{t('reports.invoiceDistribution')}</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="h-64" dir="ltr">
+                <div className="h-64" dir={isRTL ? 'rtl' : 'ltr'}>
                   <ResponsiveContainer width="100%" height="100%">
                     <RechartsPie>
                       <Pie
@@ -488,20 +491,20 @@ export default function Reports() {
         </TabsContent>
 
         <TabsContent value="expenses" className="space-y-4">
-          <div className="flex justify-end mb-2">
+          <div className={`flex ${isRTL ? 'justify-start' : 'justify-end'} mb-2`}>
             <Button variant="outline" size="sm" onClick={downloadExpensesReport} className="gap-2" data-testid="button-download-expenses">
               <FileDown className="h-4 w-4" />
-              تحميل تقرير المصروفات
+              {t('reports.export')}
             </Button>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">المصروفات حسب الفئة</CardTitle>
-                <CardDescription>توزيع المصروفات على الفئات المختلفة</CardDescription>
+                <CardTitle className="text-lg">{t('reports.expensesByCategory')}</CardTitle>
+                <CardDescription>{t('reports.expensesDistribution')}</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="h-80" dir="ltr">
+                <div className="h-80" dir={isRTL ? 'rtl' : 'ltr'}>
                   <ResponsiveContainer width="100%" height="100%">
                     <RechartsPie>
                       <Pie
@@ -525,8 +528,8 @@ export default function Reports() {
 
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">تفاصيل المصروفات</CardTitle>
-                <CardDescription>قائمة المصروفات حسب الفئة</CardDescription>
+                <CardTitle className="text-lg">{t('reports.expenseDetails')}</CardTitle>
+                <CardDescription>{t('reports.expensesListByCategory')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
@@ -539,11 +542,11 @@ export default function Reports() {
                         />
                         <span className="font-medium">{category.name}</span>
                       </div>
-                      <span className="font-bold">{category.value.toLocaleString()} ر.س</span>
+                      <span className="font-bold">{category.value.toLocaleString()} {t('dashboard.sar')}</span>
                     </div>
                   ))}
                   {expenseCategoryData.length === 0 && (
-                    <p className="text-center text-muted-foreground py-8">لا توجد مصروفات مسجلة</p>
+                    <p className="text-center text-muted-foreground py-8">{t('reports.noExpensesRecorded')}</p>
                   )}
                 </div>
               </CardContent>
@@ -552,16 +555,16 @@ export default function Reports() {
         </TabsContent>
 
         <TabsContent value="clients" className="space-y-4">
-          <div className="flex justify-end mb-2">
+          <div className={`flex ${isRTL ? 'justify-start' : 'justify-end'} mb-2`}>
             <Button variant="outline" size="sm" onClick={downloadClientsReport} className="gap-2" data-testid="button-download-clients">
               <FileDown className="h-4 w-4" />
-              تحميل تقرير العملاء
+              {t('reports.export')}
             </Button>
           </div>
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">أفضل العملاء</CardTitle>
-              <CardDescription>العملاء الأكثر تعاملاً من حيث قيمة الفواتير</CardDescription>
+              <CardTitle className="text-lg">{t('reports.topClients')}</CardTitle>
+              <CardDescription>{t('reports.topClientsDescription')}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
@@ -574,14 +577,14 @@ export default function Reports() {
                       <p className="font-semibold">{client.name}</p>
                       <p className="text-sm text-muted-foreground">{client.email}</p>
                     </div>
-                    <div className="text-left">
-                      <p className="font-bold text-lg">{client.total.toLocaleString()} ر.س</p>
-                      <p className="text-sm text-muted-foreground">{client.invoiceCount} فاتورة</p>
+                    <div className={isRTL ? 'text-right' : 'text-left'}>
+                      <p className="font-bold text-lg">{client.total.toLocaleString()} {t('dashboard.sar')}</p>
+                      <p className="text-sm text-muted-foreground">{client.invoiceCount} {t('reports.invoiceUnit')}</p>
                     </div>
                   </div>
                 ))}
                 {topClients.length === 0 && (
-                  <p className="text-center text-muted-foreground py-8">لا توجد بيانات عملاء</p>
+                  <p className="text-center text-muted-foreground py-8">{t('reports.noClientsData')}</p>
                 )}
               </div>
             </CardContent>
@@ -589,10 +592,10 @@ export default function Reports() {
         </TabsContent>
 
         <TabsContent value="inventory" className="space-y-4">
-          <div className="flex justify-end mb-2">
+          <div className={`flex ${isRTL ? 'justify-start' : 'justify-end'} mb-2`}>
             <Button variant="outline" size="sm" onClick={downloadInventoryReport} className="gap-2" data-testid="button-download-inventory">
               <FileDown className="h-4 w-4" />
-              تحميل تقرير المخزون
+              {t('reports.export')}
             </Button>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -600,9 +603,9 @@ export default function Reports() {
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
                   <Package className="w-5 h-5 text-orange-500" />
-                  منتجات تحتاج إعادة تخزين
+                  {t('reports.lowStockProducts')}
                 </CardTitle>
-                <CardDescription>المنتجات التي مخزونها أقل من 10 وحدات</CardDescription>
+                <CardDescription>{t('reports.lowStockDescription')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
@@ -610,19 +613,19 @@ export default function Reports() {
                     <div key={product.id} className="flex items-center justify-between p-3 rounded-lg bg-orange-50 dark:bg-orange-950/20 border border-orange-200/50">
                       <div>
                         <p className="font-medium">{product.name}</p>
-                        <p className="text-sm text-muted-foreground">{parseFloat(product.price).toLocaleString()} ر.س</p>
+                        <p className="text-sm text-muted-foreground">{parseFloat(product.price).toLocaleString()} {t('dashboard.sar')}</p>
                       </div>
                       <div className={`px-3 py-1 rounded-full text-sm font-bold ${
                         product.stock === 0 
                           ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' 
                           : 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400'
                       }`}>
-                        {product.stock} وحدة
+                        {product.stock} {t('reports.unit')}
                       </div>
                     </div>
                   ))}
                   {lowStockProducts.length === 0 && (
-                    <p className="text-center text-muted-foreground py-8">جميع المنتجات بمخزون كافي</p>
+                    <p className="text-center text-muted-foreground py-8">{t('reports.allProductsAdequateStock')}</p>
                   )}
                 </div>
               </CardContent>
@@ -630,30 +633,30 @@ export default function Reports() {
 
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">ملخص المخزون</CardTitle>
-                <CardDescription>إحصائيات عامة عن المخزون</CardDescription>
+                <CardTitle className="text-lg">{t('reports.inventorySummary')}</CardTitle>
+                <CardDescription>{t('reports.generalInventoryStats')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="p-4 rounded-lg bg-muted/50 text-center">
                     <p className="text-3xl font-bold text-primary">{products.length}</p>
-                    <p className="text-sm text-muted-foreground">إجمالي المنتجات</p>
+                    <p className="text-sm text-muted-foreground">{t('reports.totalProducts')}</p>
                   </div>
                   <div className="p-4 rounded-lg bg-muted/50 text-center">
                     <p className="text-3xl font-bold text-green-600">
                       {products.reduce((sum, p) => sum + p.stock, 0)}
                     </p>
-                    <p className="text-sm text-muted-foreground">إجمالي الوحدات</p>
+                    <p className="text-sm text-muted-foreground">{t('reports.totalUnits')}</p>
                   </div>
                   <div className="p-4 rounded-lg bg-muted/50 text-center">
                     <p className="text-3xl font-bold text-orange-600">{lowStockProducts.length}</p>
-                    <p className="text-sm text-muted-foreground">منتجات منخفضة</p>
+                    <p className="text-sm text-muted-foreground">{t('reports.lowStockCount')}</p>
                   </div>
                   <div className="p-4 rounded-lg bg-muted/50 text-center">
                     <p className="text-3xl font-bold text-red-600">
                       {products.filter(p => p.stock === 0).length}
                     </p>
-                    <p className="text-sm text-muted-foreground">نفد من المخزون</p>
+                    <p className="text-sm text-muted-foreground">{t('reports.outOfStock')}</p>
                   </div>
                 </div>
               </CardContent>
