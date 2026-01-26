@@ -430,23 +430,23 @@ export default function Settings() {
 
               <div className="space-y-4 border-t pt-4">
                 <h3 className="font-semibold text-right">خيارات العرض</h3>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <Label htmlFor="showLogo" className="cursor-pointer flex-1 text-right">إظهار الشعار في الفاتورة</Label>
                   <Switch
                     id="showLogo"
                     checked={invoiceSettings.showLogo}
                     onCheckedChange={(checked) => setInvoiceSettings({ ...invoiceSettings, showLogo: checked })}
                     data-testid="switch-show-logo"
                   />
-                  <Label htmlFor="showLogo" className="cursor-pointer">إظهار الشعار في الفاتورة</Label>
                 </div>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <Label htmlFor="showQRCode" className="cursor-pointer flex-1 text-right">إظهار رمز QR في الفاتورة</Label>
                   <Switch
                     id="showQRCode"
                     checked={invoiceSettings.showQRCode}
                     onCheckedChange={(checked) => setInvoiceSettings({ ...invoiceSettings, showQRCode: checked })}
                     data-testid="switch-show-qrcode"
                   />
-                  <Label htmlFor="showQRCode" className="cursor-pointer">إظهار رمز QR في الفاتورة</Label>
                 </div>
               </div>
 
@@ -524,23 +524,23 @@ export default function Settings() {
 
                   <div className="space-y-4 border-t pt-4">
                     <h3 className="font-semibold text-right">خيارات الضريبة</h3>
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <Label htmlFor="includeTaxInPrice" className="cursor-pointer flex-1 text-right">الأسعار شاملة الضريبة</Label>
                       <Switch
                         id="includeTaxInPrice"
                         checked={taxSettings.includeTaxInPrice}
                         onCheckedChange={(checked) => setTaxSettings({ ...taxSettings, includeTaxInPrice: checked })}
                         data-testid="switch-include-tax"
                       />
-                      <Label htmlFor="includeTaxInPrice" className="cursor-pointer">الأسعار شاملة الضريبة</Label>
                     </div>
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <Label htmlFor="showTaxBreakdown" className="cursor-pointer flex-1 text-right">إظهار تفصيل الضريبة في الفاتورة</Label>
                       <Switch
                         id="showTaxBreakdown"
                         checked={taxSettings.showTaxBreakdown}
                         onCheckedChange={(checked) => setTaxSettings({ ...taxSettings, showTaxBreakdown: checked })}
                         data-testid="switch-show-tax-breakdown"
                       />
-                      <Label htmlFor="showTaxBreakdown" className="cursor-pointer">إظهار تفصيل الضريبة في الفاتورة</Label>
                     </div>
                   </div>
                 </div>
