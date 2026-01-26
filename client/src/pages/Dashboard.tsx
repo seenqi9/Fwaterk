@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useDashboardStats } from "@/hooks/use-dashboard";
 import { useInvoices } from "@/hooks/use-invoices";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,7 +8,9 @@ import {
   DollarSign, 
   FileText,
   ArrowUpRight,
-  ArrowDownRight
+  ArrowDownRight,
+  X,
+  Clock
 } from "lucide-react";
 import { 
   BarChart, 
@@ -20,10 +23,22 @@ import {
 } from "recharts";
 import { format } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Link } from "wouter";
 
 export default function Dashboard() {
   const { data: stats, isLoading: statsLoading } = useDashboardStats();
   const { data: invoices, isLoading: invoicesLoading } = useInvoices();
+  const [showPartialDialog, setShowPartialDialog] = useState(false);
+
+  const partialPaymentInvoices = invoices?.filter(inv => inv.status === "PARTIAL") || [];
+  const partialPaymentTotal = partialPaymentInvoices.reduce((sum, inv) => {
+    const total = parseFloat(inv.totalAmount || "0");
+    const paid = parseFloat(inv.paidAmount || "0");
+    return sum + (total - paid);
+  }, 0);
 
   const chartData = [
     { name: 'الإيرادات', amount: stats?.totalRevenue || 0 },
@@ -100,17 +115,21 @@ export default function Dashboard() {
           </CardContent>
         </Card>
 
-        <Card className="shadow-sm hover:shadow-md transition-shadow">
+        <Card 
+          className="shadow-sm hover:shadow-md transition-shadow cursor-pointer hover:border-orange-300"
+          onClick={() => setShowPartialDialog(true)}
+          data-testid="card-partial-invoices"
+        >
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">الفواتير النشطة</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">فواتير الدفع الجزئي</CardTitle>
             <div className="h-8 w-8 rounded-full bg-orange-100 flex items-center justify-center">
-              <FileText className="h-4 w-4 text-orange-600" />
+              <Clock className="h-4 w-4 text-orange-600" />
             </div>
           </CardHeader>
           <CardContent className="text-right">
-            <div className="text-2xl font-bold text-foreground">{stats?.invoiceCount}</div>
+            <div className="text-2xl font-bold text-foreground">{partialPaymentInvoices.length}</div>
             <p className="text-xs text-muted-foreground mt-1">
-              في انتظار الدفع حالياً
+              المتبقي: {partialPaymentTotal.toLocaleString()} ر.س
             </p>
           </CardContent>
         </Card>
@@ -190,6 +209,97 @@ export default function Dashboard() {
           </CardContent>
         </Card>
       </div>
+
+      <Dialog open={showPartialDialog} onOpenChange={setShowPartialDialog}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto" dir="rtl">
+          <DialogHeader>
+            <DialogTitle className="text-right flex items-center gap-2">
+              <Clock className="w-5 h-5 text-orange-500" />
+              فواتير الدفع الجزئي
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 mt-4">
+            {partialPaymentInvoices.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <Clock className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                <p>لا توجد فواتير بدفع جزئي</p>
+              </div>
+            ) : (
+              <>
+                <div className="bg-orange-50 dark:bg-orange-950/20 p-4 rounded-lg border border-orange-200/50 mb-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-orange-700 dark:text-orange-400">إجمالي المبالغ المتبقية</span>
+                    <span className="text-xl font-bold text-orange-700 dark:text-orange-400">
+                      {partialPaymentTotal.toLocaleString()} ر.س
+                    </span>
+                  </div>
+                </div>
+                {partialPaymentInvoices.map((invoice) => {
+                  const total = parseFloat(invoice.totalAmount || "0");
+                  const paid = parseFloat(invoice.paidAmount || "0");
+                  const remaining = total - paid;
+                  const percentage = total > 0 ? (paid / total) * 100 : 0;
+                  
+                  return (
+                    <div 
+                      key={invoice.id} 
+                      className="p-4 border rounded-lg hover:bg-muted/50 transition-colors"
+                    >
+                      <div className="flex items-start justify-between mb-3">
+                        <div>
+                          <p className="font-semibold">{invoice.client?.name}</p>
+                          <p className="text-sm text-muted-foreground">{invoice.invoiceNumber}</p>
+                        </div>
+                        <Badge variant="outline" className="bg-orange-100 text-orange-700 border-orange-300">
+                          جزئي
+                        </Badge>
+                      </div>
+                      <div className="space-y-2">
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">إجمالي الفاتورة:</span>
+                          <span className="font-medium">{total.toLocaleString()} ر.س</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">المدفوع:</span>
+                          <span className="font-medium text-green-600">{paid.toLocaleString()} ر.س</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">المتبقي:</span>
+                          <span className="font-bold text-orange-600">{remaining.toLocaleString()} ر.س</span>
+                        </div>
+                        <div className="mt-2">
+                          <div className="flex justify-between text-xs text-muted-foreground mb-1">
+                            <span>نسبة الدفع</span>
+                            <span>{percentage.toFixed(0)}%</span>
+                          </div>
+                          <div className="h-2 bg-muted rounded-full overflow-hidden">
+                            <div 
+                              className="h-full bg-gradient-to-l from-green-500 to-green-400 rounded-full transition-all"
+                              style={{ width: `${percentage}%` }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                      <div className="mt-3 pt-3 border-t">
+                        <Link href="/invoices">
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="w-full"
+                            onClick={() => setShowPartialDialog(false)}
+                          >
+                            عرض في صفحة الفواتير
+                          </Button>
+                        </Link>
+                      </div>
+                    </div>
+                  );
+                })}
+              </>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
