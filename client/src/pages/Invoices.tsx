@@ -176,9 +176,9 @@ export default function Invoices() {
 
   return (
     <div className="space-y-6" dir="rtl">
-      {/* Hidden print area */}
-      <div className="hidden">
-        <div ref={printRef} className="p-8 text-right bg-white text-black min-h-[1000px]" dir="rtl">
+      {/* Print area - positioned off-screen for PDF capture */}
+      <div className="fixed left-[-9999px] top-0">
+        <div ref={printRef} className="p-8 text-right bg-white text-black w-[210mm] min-h-[297mm]" dir="rtl" style={{ fontFamily: 'Cairo, sans-serif' }}>
           <div className="flex justify-between items-start mb-12">
             <div>
               <h1 className="text-4xl font-bold text-primary mb-2">فاتورة ضريبية</h1>
