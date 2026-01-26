@@ -86,6 +86,7 @@ Preferred communication style: Simple, everyday language.
   - **Invoices (الفواتير)**: Simplified tax invoices for consumer sales (B2C), accessible at `/invoices-b2c`
   - **Company Invoices (فواتير الشركات)**: Full tax invoices for business clients (B2B) with complete seller/buyer details, accessible at `/invoices-b2b`
 - **Navigation Updated**: Invoices menu now has collapsible submenu with three invoice type options
+- **Quote to Invoice Conversion**: Quotes can be converted to either B2C or B2B invoices with a single click, copying all items and details
 - **VAT Calculation**: Automatic 15% VAT calculation (Saudi standard rate) with subtotal, VAT amount, and total breakdown
 - **ZATCA Fields Added to Schema**: sellerName, sellerVatNumber, sellerAddress, buyerName, buyerVatNumber, buyerAddress, vatRate, vatAmount, subtotal
 - **PDF Generation**: ZATCA-compliant invoice format with Arabic and English labels

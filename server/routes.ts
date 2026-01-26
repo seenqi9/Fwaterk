@@ -209,6 +209,63 @@ export async function registerRoutes(
     res.json(invoice);
   });
 
+  // Convert quote to invoice
+  app.post("/api/invoices/:id/convert", requireAuth, async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      const quoteId = Number(req.params.id);
+      const { invoiceType } = req.body as { invoiceType: "B2C" | "B2B" };
+      
+      // Get the original quote with items
+      const quote = await storage.getInvoice(quoteId);
+      if (!quote) return res.status(404).json({ message: "Quote not found" });
+      if (quote.invoiceType !== "QUOTE") return res.status(400).json({ message: "Only quotes can be converted" });
+      
+      // Create new invoice based on quote
+      const newInvoiceNumber = invoiceType === "B2C" 
+        ? `B2C-${Date.now().toString().slice(-6)}`
+        : `B2B-${Date.now().toString().slice(-6)}`;
+      
+      const invoiceData = {
+        userId,
+        clientId: quote.clientId,
+        companyId: quote.companyId,
+        invoiceNumber: newInvoiceNumber,
+        date: new Date().toISOString().split('T')[0],
+        dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        invoiceType,
+        vatRate: quote.vatRate,
+        subtotal: quote.subtotal,
+        vatAmount: quote.vatAmount,
+        totalAmount: quote.totalAmount,
+        sellerName: quote.sellerName,
+        sellerVatNumber: quote.sellerVatNumber,
+        sellerAddress: quote.sellerAddress,
+        buyerName: quote.buyerName,
+        buyerVatNumber: quote.buyerVatNumber,
+        buyerAddress: quote.buyerAddress,
+        notes: quote.notes,
+      };
+      
+      const items = quote.items.map(item => ({
+        productId: item.productId,
+        description: item.description,
+        quantity: item.quantity,
+        price: item.price,
+      }));
+      
+      const newInvoice = await storage.createInvoice(invoiceData, items);
+      
+      // Mark original quote as converted (cancelled)
+      await storage.updateInvoiceStatus(quoteId, "CANCELLED");
+      
+      res.status(201).json(newInvoice);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to convert quote" });
+    }
+  });
+
   // --- Expenses ---
   app.get(api.expenses.list.path, requireAuth, async (req, res) => {
     const userId = getUserId(req);

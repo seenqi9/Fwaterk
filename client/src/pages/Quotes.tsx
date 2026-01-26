@@ -1,4 +1,4 @@
-import { useInvoices, useUpdateInvoiceStatus, useCreateInvoice } from "@/hooks/use-invoices";
+import { useInvoices, useUpdateInvoiceStatus, useCreateInvoice, useConvertQuoteToInvoice } from "@/hooks/use-invoices";
 import { useClients } from "@/hooks/use-clients";
 import { useCompanies } from "@/hooks/use-companies";
 import { useProducts } from "@/hooks/use-products";
@@ -59,10 +59,36 @@ export default function Quotes() {
   const { data: products } = useProducts();
   const [search, setSearch] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isConvertDialogOpen, setIsConvertDialogOpen] = useState(false);
   const [selectedQuote, setSelectedQuote] = useState<any>(null);
+  const [quoteToConvert, setQuoteToConvert] = useState<any>(null);
   const printRef = useRef<HTMLDivElement>(null);
   const createInvoice = useCreateInvoice();
+  const convertQuote = useConvertQuoteToInvoice();
   const { toast } = useToast();
+
+  const handleConvertQuote = (quote: any) => {
+    setQuoteToConvert(quote);
+    setIsConvertDialogOpen(true);
+  };
+
+  const submitConvert = (invoiceType: "B2C" | "B2B") => {
+    if (!quoteToConvert) return;
+    
+    convertQuote.mutate(
+      { id: quoteToConvert.id, invoiceType },
+      {
+        onSuccess: () => {
+          toast({ title: "نجاح", description: `تم تحويل عرض السعر إلى ${invoiceType === "B2C" ? "فاتورة" : "فاتورة شركة"} بنجاح` });
+          setIsConvertDialogOpen(false);
+          setQuoteToConvert(null);
+        },
+        onError: (error) => {
+          toast({ title: "خطأ", description: error.message, variant: "destructive" });
+        }
+      }
+    );
+  };
 
   const form = useForm<QuoteFormValues>({
     resolver: zodResolver(quoteFormSchema),
@@ -166,6 +192,41 @@ export default function Quotes() {
 
   return (
     <div className="space-y-6" dir="rtl">
+      <Dialog open={isConvertDialogOpen} onOpenChange={setIsConvertDialogOpen}>
+        <DialogContent dir="rtl">
+          <DialogHeader>
+            <DialogTitle>تحويل عرض السعر إلى فاتورة</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-muted-foreground">
+              اختر نوع الفاتورة التي تريد إنشاءها من عرض السعر رقم: {quoteToConvert?.invoiceNumber}
+            </p>
+            <div className="grid grid-cols-2 gap-4">
+              <Button 
+                onClick={() => submitConvert("B2C")} 
+                disabled={convertQuote.isPending}
+                className="h-24 flex flex-col gap-2"
+                variant="outline"
+                data-testid="button-convert-b2c"
+              >
+                <FileText className="w-8 h-8" />
+                <span>فاتورة (للأفراد)</span>
+              </Button>
+              <Button 
+                onClick={() => submitConvert("B2B")} 
+                disabled={convertQuote.isPending}
+                className="h-24 flex flex-col gap-2"
+                variant="outline"
+                data-testid="button-convert-b2b"
+              >
+                <FileText className="w-8 h-8" />
+                <span>فاتورة شركة</span>
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <div className="fixed left-[-9999px] top-0">
         <div ref={printRef} className="p-8 text-right bg-white text-black w-[210mm] min-h-[297mm]" dir="rtl" style={{ fontFamily: 'Cairo, sans-serif' }}>
           <div className="flex justify-between items-start mb-12">
@@ -505,10 +566,12 @@ export default function Quotes() {
                           <Download className="w-4 h-4 ml-2" />
                           تحميل PDF
                         </DropdownMenuItem>
-                        <DropdownMenuItem>
-                          <ArrowRight className="w-4 h-4 ml-2" />
-                          تحويل لفاتورة
-                        </DropdownMenuItem>
+                        {quote.status !== 'CANCELLED' && (
+                          <DropdownMenuItem onClick={() => handleConvertQuote(quote)}>
+                            <ArrowRight className="w-4 h-4 ml-2" />
+                            تحويل لفاتورة
+                          </DropdownMenuItem>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>

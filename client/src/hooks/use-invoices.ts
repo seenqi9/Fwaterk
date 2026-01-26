@@ -75,3 +75,25 @@ export function useUpdateInvoiceStatus() {
     },
   });
 }
+
+export function useConvertQuoteToInvoice() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, invoiceType }: { id: number; invoiceType: "B2C" | "B2B" }) => {
+      const res = await fetch(`/api/invoices/${id}/convert`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ invoiceType }),
+        credentials: "include",
+      });
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.message || "Failed to convert quote");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.invoices.list.path] });
+    },
+  });
+}
