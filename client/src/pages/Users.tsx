@@ -17,6 +17,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogTrigger,
   DialogFooter,
 } from "@/components/ui/dialog";
@@ -144,6 +145,9 @@ export default function UsersPage() {
           <DialogContent className="sm:max-w-[500px]" dir="rtl">
             <DialogHeader>
               <DialogTitle className="text-right">إضافة مستخدم جديد</DialogTitle>
+              <DialogDescription className="text-right">
+                أدخل بيانات المستخدم الجديد وحدد صلاحياته
+              </DialogDescription>
             </DialogHeader>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -239,7 +243,7 @@ export default function UsersPage() {
 
                 <div className="space-y-3">
                   <FormLabel className="text-right block text-base font-semibold">الصلاحيات</FormLabel>
-                  <div className="space-y-2 rounded-lg border bg-card p-1">
+                  <div className="rounded-lg border bg-card overflow-hidden divide-y">
                     {permissionConfig.map((perm) => {
                       const Icon = perm.icon;
                       return (
@@ -248,17 +252,15 @@ export default function UsersPage() {
                           control={form.control}
                           name={`permissions.${perm.key}` as any}
                           render={({ field }) => (
-                            <FormItem className="flex items-center justify-between rounded-md p-3 hover-elevate transition-colors">
-                              <div className="flex items-center gap-3">
-                                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                                  <Icon className="h-4 w-4" />
-                                </div>
-                                <div className="space-y-0.5">
-                                  <FormLabel className="font-medium cursor-pointer text-sm">
-                                    {perm.label}
-                                  </FormLabel>
-                                  <p className="text-xs text-muted-foreground">{perm.description}</p>
-                                </div>
+                            <FormItem className="flex items-center gap-3 p-3 m-0">
+                              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                                <Icon className="h-4 w-4" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <FormLabel className="font-medium cursor-pointer text-sm block">
+                                  {perm.label}
+                                </FormLabel>
+                                <p className="text-xs text-muted-foreground truncate">{perm.description}</p>
                               </div>
                               <FormControl>
                                 <Switch
