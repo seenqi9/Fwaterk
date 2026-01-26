@@ -2,7 +2,7 @@
 
 ## Overview
 
-VomClone is a professional invoice and business management application built with a modern full-stack architecture. It provides comprehensive functionality for managing clients, products, invoices, and expenses with a clean, data-dense dashboard interface. The application uses Replit Auth for authentication and PostgreSQL for data persistence.
+VomClone is a professional invoice and business management application built with a modern full-stack architecture. It provides comprehensive functionality for managing clients, products, invoices, and expenses with a clean, data-dense dashboard interface. The application uses custom username/password authentication and PostgreSQL for data persistence.
 
 ## User Preferences
 
@@ -56,10 +56,12 @@ Preferred communication style: Simple, everyday language.
 - **Path Aliases**: `@/` maps to client/src, `@shared/` maps to shared directory
 
 ### Authentication Flow
-- Replit Auth via OpenID Connect handles user authentication
+- Custom username/password authentication with scrypt password hashing
 - Sessions stored in PostgreSQL `sessions` table
-- User data synced to `users` table on login
+- Admin creates user accounts via /users page (no public registration)
+- Default admin credentials: username "admin", password "admin123"
 - All API routes protected by `requireAuth` middleware
+- User management endpoints additionally require `users` permission
 
 ## External Dependencies
 
@@ -68,8 +70,8 @@ Preferred communication style: Simple, everyday language.
 - **Required Tables**: `sessions` (mandatory for Replit Auth), `users` (mandatory for Replit Auth), plus business tables (clients, products, invoices, invoice_items, expenses)
 
 ### Authentication
-- **Replit Auth**: OpenID Connect provider at `https://replit.com/oidc`
-- **Required Environment Variables**: `DATABASE_URL`, `SESSION_SECRET`, `REPL_ID`, `ISSUER_URL`
+- **Custom Auth**: Username/password with scrypt hashing
+- **Required Environment Variables**: `DATABASE_URL`, `SESSION_SECRET`
 
 ### Third-Party Libraries
 - **UI**: Radix UI primitives, Lucide icons, class-variance-authority
@@ -106,3 +108,8 @@ Preferred communication style: Simple, everyday language.
   - Security: Stock updates verify product ownership via userId to prevent cross-tenant access
   - Data integrity: Stock quantities cannot go negative using GREATEST(0, ...) function
 - **Invoice Totals**: Server-side calculation of invoice totals during creation
+- **Admin-Only User Management**: Removed public registration; only admin can create user accounts
+  - Auth page now only shows login form (no registration tab)
+  - Users page at /users allows admin to create new users with username/password
+  - API endpoints protected with permission checks (users permission required)
+  - Default admin: username "admin", password "admin123"
