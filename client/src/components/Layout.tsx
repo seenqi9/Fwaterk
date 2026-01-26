@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
+import { useTranslation } from "react-i18next";
 import { 
   LayoutDashboard, 
   Users, 
@@ -26,6 +27,7 @@ import { useState } from "react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
 interface LayoutProps {
   children: ReactNode;
@@ -214,6 +216,7 @@ export function Layout({ children }: LayoutProps) {
               <p className="text-sm font-semibold truncate text-right">{user?.firstName} {user?.lastName}</p>
               <p className="text-xs text-muted-foreground truncate text-right">{user?.email}</p>
             </div>
+            <LanguageSwitcher />
           </div>
           <button 
             className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-md border border-red-100 text-red-600 hover:text-red-700 hover:bg-red-50 transition-colors"
@@ -243,16 +246,19 @@ export function Layout({ children }: LayoutProps) {
           </div>
           <span className="font-display font-bold text-lg">فواتيرك</span>
         </div>
-        <Sheet open={isMobileOpen} onOpenChange={setIsMobileOpen}>
-          <SheetTrigger asChild>
-            <Button variant="ghost" size="icon">
-              <Menu className="w-6 h-6" />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="right" className="p-0 w-72">
-            <NavContent />
-          </SheetContent>
-        </Sheet>
+        <div className="flex items-center gap-2">
+          <LanguageSwitcher />
+          <Sheet open={isMobileOpen} onOpenChange={setIsMobileOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon">
+                <Menu className="w-6 h-6" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="right" className="p-0 w-72">
+              <NavContent />
+            </SheetContent>
+          </Sheet>
+        </div>
       </div>
 
       {/* Main Content */}
