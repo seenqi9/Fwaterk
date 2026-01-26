@@ -102,6 +102,7 @@ export default function UsersPage() {
       lastName: "",
       email: "",
       password: "",
+      isAdmin: false,
       permissions: {
         invoices: true,
         products: true,
@@ -209,6 +210,26 @@ export default function UsersPage() {
                         <Input type="email" {...field} className="text-right" data-testid="input-email" />
                       </FormControl>
                       <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="isAdmin"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row-reverse items-center justify-end gap-3 rounded-lg border p-4 bg-muted/30">
+                      <FormControl>
+                        <Checkbox
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                          data-testid="checkbox-is-admin"
+                        />
+                      </FormControl>
+                      <div className="space-y-0.5 text-right">
+                        <FormLabel className="font-medium cursor-pointer">مدير مستقل</FormLabel>
+                        <p className="text-sm text-muted-foreground">سيكون له حساب مستقل ببيانات منفصلة</p>
+                      </div>
                     </FormItem>
                   )}
                 />

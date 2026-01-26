@@ -338,11 +338,19 @@ export async function registerRoutes(
         return res.status(403).json({ message: "ليس لديك صلاحية الوصول لهذه الصفحة" });
       }
       const currentUserId = getUserId(req);
-      // Get users that belong to this admin (ownerId = currentUserId)
-      const ownedUsers = await storage.getUsersByOwner(currentUserId);
-      // Also include the current user (the admin themselves)
       const currentUser = await storage.getUser(currentUserId);
-      const allUsers = currentUser ? [currentUser, ...ownedUsers] : ownedUsers;
+      
+      let allUsers: any[];
+      
+      // If current user has no ownerId, they are a super admin - show ALL users
+      if (!currentUser?.ownerId) {
+        allUsers = await storage.getUsers();
+      } else {
+        // Regular admin - only show themselves and their employees
+        const ownedUsers = await storage.getUsersByOwner(currentUserId);
+        allUsers = currentUser ? [currentUser, ...ownedUsers] : ownedUsers;
+      }
+      
       // Remove passwords from response
       const usersWithoutPasswords = allUsers.map(({ password, ...user }) => user);
       res.json(usersWithoutPasswords);
@@ -360,7 +368,7 @@ export async function registerRoutes(
       }
 
       const currentUserId = getUserId(req);
-      const { username, password, firstName, lastName, email, permissions } = req.body;
+      const { username, password, firstName, lastName, email, permissions, isAdmin } = req.body;
       
       if (!username || !password) {
         return res.status(400).json({ message: "اسم المستخدم وكلمة المرور مطلوبان" });
@@ -379,14 +387,15 @@ export async function registerRoutes(
       const { hashPassword } = await import("./auth");
       const hashedPassword = await hashPassword(password);
       
-      // Set ownerId to current user - this links the new user to their admin
+      // If isAdmin is true, create independent admin (no ownerId)
+      // Otherwise, set ownerId to current user - this links the new user as employee
       const user = await storage.createUser({
         username,
         password: hashedPassword,
         firstName: firstName || null,
         lastName: lastName || null,
         email: email || null,
-        ownerId: currentUserId,
+        ownerId: isAdmin ? null : currentUserId,
         permissions: permissions || {
           invoices: true,
           products: true,
