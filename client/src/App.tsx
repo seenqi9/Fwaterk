@@ -16,6 +16,8 @@ import InvoicesB2C from "@/pages/InvoicesB2C";
 import InvoicesB2B from "@/pages/InvoicesB2B";
 import Expenses from "@/pages/Expenses";
 import Reports from "@/pages/Reports";
+import SalesReport from "@/pages/SalesReport";
+import InventoryReport from "@/pages/InventoryReport";
 import TopSelling from "@/pages/TopSelling";
 import UsersPage from "@/pages/Users";
 import Settings from "@/pages/Settings";
@@ -56,6 +58,8 @@ function Router() {
       <ProtectedRoute path="/invoices-b2b" component={() => <ProtectedLayout><InvoicesB2B /></ProtectedLayout>} />
       <ProtectedRoute path="/expenses" component={() => <ProtectedLayout><Expenses /></ProtectedLayout>} />
       <ProtectedRoute path="/reports" component={() => <ProtectedLayout><Reports /></ProtectedLayout>} />
+      <ProtectedRoute path="/sales-report" component={() => <ProtectedLayout><SalesReport /></ProtectedLayout>} />
+      <ProtectedRoute path="/inventory-report" component={() => <ProtectedLayout><InventoryReport /></ProtectedLayout>} />
       <ProtectedRoute path="/users" component={() => <ProtectedLayout><UsersPage /></ProtectedLayout>} />
       <ProtectedRoute path="/settings" component={() => <ProtectedLayout><Settings /></ProtectedLayout>} />
       <Route component={NotFound} />

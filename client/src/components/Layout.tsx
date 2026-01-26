@@ -44,6 +44,9 @@ export function Layout({ children }: LayoutProps) {
   const [invoicesExpanded, setInvoicesExpanded] = useState(
     location === "/quotes" || location === "/invoices-b2c" || location === "/invoices-b2b" || location === "/invoices"
   );
+  const [reportsExpanded, setReportsExpanded] = useState(
+    location === "/reports" || location === "/sales-report" || location === "/inventory-report"
+  );
 
   const navItems = [
     { href: "/", label: "لوحة التحكم", icon: LayoutDashboard, key: "dashboard" },
@@ -82,7 +85,18 @@ export function Layout({ children }: LayoutProps) {
       ]
     },
     { href: "/expenses", label: "المصروفات", icon: Wallet, key: "expenses" },
-    { href: "/reports", label: "التقارير", icon: BarChart3, key: "reports" },
+    { 
+      href: "/reports", 
+      label: "التقارير", 
+      icon: BarChart3, 
+      key: "reports",
+      expandedState: "reports",
+      subItems: [
+        { href: "/reports", label: "نظرة عامة", icon: BarChart3 },
+        { href: "/sales-report", label: "تقرير المبيعات", icon: Receipt },
+        { href: "/inventory-report", label: "تقرير المخزون", icon: Package },
+      ]
+    },
     { href: "/users", label: "المستخدمين", icon: UserCog, key: "users" },
     { href: "/settings", label: "الإعدادات", icon: Settings, key: "settings" },
   ];
@@ -117,12 +131,15 @@ export function Layout({ children }: LayoutProps) {
             if (hasSubItems) {
               const expandedState = (item as any).expandedState;
               const isExpanded = expandedState === "products" ? productsExpanded : 
-                                expandedState === "clients" ? clientsExpanded : invoicesExpanded;
+                                expandedState === "clients" ? clientsExpanded : 
+                                expandedState === "reports" ? reportsExpanded : invoicesExpanded;
               const toggleExpand = () => {
                 if (expandedState === "products") {
                   setProductsExpanded(!productsExpanded);
                 } else if (expandedState === "clients") {
                   setClientsExpanded(!clientsExpanded);
+                } else if (expandedState === "reports") {
+                  setReportsExpanded(!reportsExpanded);
                 } else {
                   setInvoicesExpanded(!invoicesExpanded);
                 }
