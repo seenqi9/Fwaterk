@@ -3,6 +3,8 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { AuthProvider, useAuth } from "@/hooks/use-auth";
+import { ProtectedRoute } from "@/lib/protected-route";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/Dashboard";
 import Clients from "@/pages/Clients";
@@ -17,39 +19,59 @@ import Reports from "@/pages/Reports";
 import TopSelling from "@/pages/TopSelling";
 import UsersPage from "@/pages/Users";
 import Settings from "@/pages/Settings";
+import AuthPage from "@/pages/auth-page";
 import { Layout } from "@/components/Layout";
+import { Loader2 } from "lucide-react";
+
+function ProtectedLayout({ children }: { children: React.ReactNode }) {
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return null;
+  }
+
+  return <Layout>{children}</Layout>;
+}
 
 function Router() {
   return (
-    <Layout>
-      <Switch>
-        <Route path="/" component={Dashboard}/>
-        <Route path="/clients" component={Clients}/>
-        <Route path="/companies" component={Companies}/>
-        <Route path="/products" component={Products}/>
-        <Route path="/top-selling" component={TopSelling}/>
-        <Route path="/invoices" component={Invoices}/>
-        <Route path="/quotes" component={Quotes}/>
-        <Route path="/invoices-b2c" component={InvoicesB2C}/>
-        <Route path="/invoices-b2b" component={InvoicesB2B}/>
-        <Route path="/expenses" component={Expenses}/>
-        <Route path="/reports" component={Reports}/>
-        <Route path="/users" component={UsersPage}/>
-        <Route path="/settings" component={Settings}/>
-        {/* Fallback to 404 */}
-        <Route component={NotFound} />
-      </Switch>
-    </Layout>
+    <Switch>
+      <Route path="/auth" component={AuthPage} />
+      <ProtectedRoute path="/" component={() => <ProtectedLayout><Dashboard /></ProtectedLayout>} />
+      <ProtectedRoute path="/clients" component={() => <ProtectedLayout><Clients /></ProtectedLayout>} />
+      <ProtectedRoute path="/companies" component={() => <ProtectedLayout><Companies /></ProtectedLayout>} />
+      <ProtectedRoute path="/products" component={() => <ProtectedLayout><Products /></ProtectedLayout>} />
+      <ProtectedRoute path="/top-selling" component={() => <ProtectedLayout><TopSelling /></ProtectedLayout>} />
+      <ProtectedRoute path="/invoices" component={() => <ProtectedLayout><Invoices /></ProtectedLayout>} />
+      <ProtectedRoute path="/quotes" component={() => <ProtectedLayout><Quotes /></ProtectedLayout>} />
+      <ProtectedRoute path="/invoices-b2c" component={() => <ProtectedLayout><InvoicesB2C /></ProtectedLayout>} />
+      <ProtectedRoute path="/invoices-b2b" component={() => <ProtectedLayout><InvoicesB2B /></ProtectedLayout>} />
+      <ProtectedRoute path="/expenses" component={() => <ProtectedLayout><Expenses /></ProtectedLayout>} />
+      <ProtectedRoute path="/reports" component={() => <ProtectedLayout><Reports /></ProtectedLayout>} />
+      <ProtectedRoute path="/users" component={() => <ProtectedLayout><UsersPage /></ProtectedLayout>} />
+      <ProtectedRoute path="/settings" component={() => <ProtectedLayout><Settings /></ProtectedLayout>} />
+      <Route component={NotFound} />
+    </Switch>
   );
 }
 
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Router />
-      </TooltipProvider>
+      <AuthProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Router />
+        </TooltipProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }
