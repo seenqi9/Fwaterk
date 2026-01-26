@@ -245,23 +245,27 @@ export default function UsersPage() {
                     {permissionConfig.map((perm, index) => {
                       const Icon = perm.icon;
                       return (
-                        <div 
-                          key={perm.key} 
-                          className={`flex items-center gap-3 p-3 ${index > 0 ? 'border-t' : ''}`}
-                        >
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-                            <Icon className="h-4 w-4" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="font-medium text-sm">{perm.label}</p>
-                            <p className="text-xs text-muted-foreground">{perm.description}</p>
-                          </div>
-                          <Switch
-                            checked={form.watch(`permissions.${perm.key}` as any)}
-                            onCheckedChange={(checked) => form.setValue(`permissions.${perm.key}` as any, checked)}
-                            data-testid={`switch-permission-${perm.key}`}
-                          />
-                        </div>
+                        <FormField
+                          key={perm.key}
+                          control={form.control}
+                          name={`permissions.${perm.key}` as any}
+                          render={({ field }) => (
+                            <div className={`flex items-center gap-3 p-3 ${index > 0 ? 'border-t' : ''}`}>
+                              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                                <Icon className="h-4 w-4" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="font-medium text-sm">{perm.label}</p>
+                                <p className="text-xs text-muted-foreground">{perm.description}</p>
+                              </div>
+                              <Switch
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                                data-testid={`switch-permission-${perm.key}`}
+                              />
+                            </div>
+                          )}
+                        />
                       );
                     })}
                   </div>
