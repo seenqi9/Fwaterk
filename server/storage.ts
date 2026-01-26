@@ -155,6 +155,7 @@ export class DatabaseStorage implements IStorage {
     if (paidAmount !== undefined) {
       updateData.paidAmount = paidAmount;
     }
+    
     const [updated] = await db.update(invoices)
       .set(updateData)
       .where(eq(invoices.id, id))
