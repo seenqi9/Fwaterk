@@ -78,9 +78,28 @@ Preferred communication style: Simple, everyday language.
 - **Forms**: react-hook-form, @hookform/resolvers, zod
 - **Data Visualization**: recharts
 - **Date Handling**: date-fns
+- **Internationalization**: react-i18next for bilingual support (Arabic/English)
 - **Fonts**: Cairo (display), Inter (body) via Google Fonts
 
+### Internationalization (i18n)
+- **Library**: react-i18next with i18next
+- **Translation Files**: `client/src/locales/ar.json` (Arabic), `client/src/locales/en.json` (English)
+- **Configuration**: `client/src/lib/i18n.ts` - initializes i18n with language detection
+- **Language Switcher**: `client/src/components/LanguageSwitcher.tsx` - dropdown to switch languages
+- **Direction Handling**: Automatic RTL/LTR switching based on selected language
+- **Storage**: Language preference persisted in localStorage (`i18nextLng` key)
+- **Usage**: Import `useTranslation` hook and call `t('key')` for translations
+- **Partially Translated Pages**: Layout, auth-page, Dashboard (other pages still use hardcoded Arabic)
+
 ## Recent Changes
+
+### January 2026 - Internationalization (i18n) Update
+- **Bilingual Support**: Added Arabic and English language support using react-i18next
+- **Language Switcher**: Dropdown component in sidebar and mobile header to switch languages
+- **Dynamic RTL/LTR**: Automatic text direction switching based on selected language
+- **Translation Files**: Comprehensive translation keys for navigation, dashboard, auth, invoices, clients, products, expenses, and reports
+- **Persistence**: Language preference saved in localStorage and restored on app load
+- **Translated Pages**: Layout (navigation), auth-page (login), Dashboard (partial)
 
 ### January 2026 - ZATCA Compliance Update
 - **Three Invoice Types (ZATCA Compliant)**:

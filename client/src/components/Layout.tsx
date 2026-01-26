@@ -210,15 +210,15 @@ export function Layout({ children }: LayoutProps) {
         </nav>
 
         <div className="p-4 border-t border-border/50">
-          <div className="flex items-center gap-3 mb-4 px-2">
+          <div className={cn("flex items-center gap-3 mb-4 px-2", isRTL ? "flex-row" : "flex-row-reverse")}>
+            <LanguageSwitcher />
+            <div className="flex-1 min-w-0">
+              <p className={cn("text-sm font-semibold truncate", isRTL ? "text-right" : "text-left")}>{user?.firstName} {user?.lastName}</p>
+              <p className={cn("text-xs text-muted-foreground truncate", isRTL ? "text-right" : "text-left")}>{user?.email}</p>
+            </div>
             <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
               {user?.firstName?.[0] || 'U'}
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold truncate text-right">{user?.firstName} {user?.lastName}</p>
-              <p className="text-xs text-muted-foreground truncate text-right">{user?.email}</p>
-            </div>
-            <LanguageSwitcher />
           </div>
           <button 
             className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-md border border-red-100 text-red-600 hover:text-red-700 hover:bg-red-50 transition-colors"
@@ -248,18 +248,18 @@ export function Layout({ children }: LayoutProps) {
           </div>
           <span className="font-display font-bold text-lg">{t('common.appName', { defaultValue: 'فواتيرك' })}</span>
         </div>
-        <div className="flex items-center gap-2">
-          <LanguageSwitcher />
+        <div className={cn("flex items-center gap-2", isRTL ? "flex-row-reverse" : "flex-row")}>
           <Sheet open={isMobileOpen} onOpenChange={setIsMobileOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon">
                 <Menu className="w-6 h-6" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="p-0 w-72">
+            <SheetContent side={isRTL ? "right" : "left"} className="p-0 w-72">
               <NavContent />
             </SheetContent>
           </Sheet>
+          <LanguageSwitcher />
         </div>
       </div>
 
