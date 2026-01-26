@@ -11,7 +11,8 @@ import {
   Menu,
   X,
   UserCog,
-  Boxes
+  Boxes,
+  Settings
 } from "lucide-react";
 import { useState } from "react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -34,6 +35,7 @@ export function Layout({ children }: LayoutProps) {
     { href: "/products", label: "المخزون والمنتجات", icon: Boxes, key: "products" },
     { href: "/expenses", label: "المصروفات", icon: Wallet, key: "expenses" },
     { href: "/users", label: "المستخدمين", icon: UserCog, key: "users" },
+    { href: "/settings", label: "الإعدادات", icon: Settings, key: "settings" },
   ];
 
   const NavContent = () => {
