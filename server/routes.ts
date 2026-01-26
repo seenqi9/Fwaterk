@@ -449,6 +449,47 @@ export async function registerRoutes(
     }
   });
 
+  // Toggle user active status (super admin only - saad96)
+  app.patch("/api/users/:id/toggle-active", requireAuth, async (req, res) => {
+    try {
+      const currentUserId = getUserId(req);
+      const currentUser = await storage.getUser(currentUserId);
+      
+      // Only super admin (saad96) can toggle user active status
+      const isSuperAdmin = currentUser?.username === "saad96" && !currentUser?.ownerId;
+      if (!isSuperAdmin) {
+        return res.status(403).json({ message: "ليس لديك صلاحية تفعيل/تعطيل الحسابات" });
+      }
+      
+      const userId = req.params.id;
+      
+      // Don't allow disabling yourself
+      if (userId === currentUserId) {
+        return res.status(400).json({ message: "لا يمكنك تعطيل حسابك الخاص" });
+      }
+      
+      const userToToggle = await storage.getUser(userId);
+      if (!userToToggle) {
+        return res.status(404).json({ message: "المستخدم غير موجود" });
+      }
+      
+      // Toggle the isActive status
+      const updatedUser = await storage.updateUser(userId, { 
+        isActive: !userToToggle.isActive 
+      });
+      
+      if (updatedUser) {
+        const { password: _, ...userWithoutPassword } = updatedUser;
+        res.json(userWithoutPassword);
+      } else {
+        res.status(500).json({ message: "حدث خطأ أثناء تحديث الحساب" });
+      }
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   app.delete("/api/users/:id", requireAuth, async (req, res) => {
     try {
       // Check if user has admin permission

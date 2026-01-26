@@ -10,7 +10,7 @@ import {
   TableRow 
 } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { ShieldCheck, UserPlus, Trash2, Loader2, FileText, Package, Users, Wallet, Building2, BarChart3, Settings, ArrowRight } from "lucide-react";
+import { ShieldCheck, UserPlus, Trash2, Loader2, FileText, Package, Users, Wallet, Building2, BarChart3, Settings, ArrowRight, Power } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -27,6 +27,7 @@ type UserData = {
   lastName: string | null;
   email: string | null;
   ownerId: string | null;
+  isActive: boolean;
   permissions: {
     invoices: boolean;
     products: boolean;
@@ -97,6 +98,27 @@ export default function UsersPage() {
       toast({
         title: "نجاح",
         description: "تم حذف المستخدم بنجاح",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "خطأ",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const toggleActiveMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiRequest("PATCH", `/api/users/${id}/toggle-active`);
+      return await res.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      toast({
+        title: "نجاح",
+        description: data.isActive ? "تم تفعيل الحساب" : "تم تعطيل الحساب",
       });
     },
     onError: (error: Error) => {
@@ -326,6 +348,7 @@ export default function UsersPage() {
                 <TableHead className="text-right">اسم الدخول</TableHead>
                 <TableHead className="text-right">البريد الإلكتروني</TableHead>
                 <TableHead className="text-right">الدور</TableHead>
+                <TableHead className="text-right">الحالة</TableHead>
                 <TableHead className="text-right">الإجراءات</TableHead>
               </TableRow>
             </TableHeader>
@@ -353,17 +376,44 @@ export default function UsersPage() {
                     )}
                   </TableCell>
                   <TableCell className="text-right">
-                    {u.id !== user?.id && (
-                      <Button 
-                        variant="ghost" 
-                        size="icon"
-                        onClick={() => deleteUserMutation.mutate(u.id)}
-                        disabled={deleteUserMutation.isPending}
-                        data-testid={`button-delete-user-${u.id}`}
-                      >
-                        <Trash2 className="w-4 h-4 text-red-500" />
-                      </Button>
+                    {u.isActive !== false ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-green-100 text-green-700 text-sm">
+                        <span className="w-2 h-2 rounded-full bg-green-500"></span>
+                        مفعّل
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-red-100 text-red-700 text-sm">
+                        <span className="w-2 h-2 rounded-full bg-red-500"></span>
+                        معطّل
+                      </span>
                     )}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex items-center gap-1 justify-end">
+                      {isSuperAdmin && u.id !== user?.id && (
+                        <Button 
+                          variant="ghost" 
+                          size="icon"
+                          onClick={() => toggleActiveMutation.mutate(u.id)}
+                          disabled={toggleActiveMutation.isPending}
+                          data-testid={`button-toggle-user-${u.id}`}
+                          title={u.isActive !== false ? "تعطيل الحساب" : "تفعيل الحساب"}
+                        >
+                          <Power className={`w-4 h-4 ${u.isActive !== false ? 'text-orange-500' : 'text-green-500'}`} />
+                        </Button>
+                      )}
+                      {u.id !== user?.id && u.ownerId === user?.id && (
+                        <Button 
+                          variant="ghost" 
+                          size="icon"
+                          onClick={() => deleteUserMutation.mutate(u.id)}
+                          disabled={deleteUserMutation.isPending}
+                          data-testid={`button-delete-user-${u.id}`}
+                        >
+                          <Trash2 className="w-4 h-4 text-red-500" />
+                        </Button>
+                      )}
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}

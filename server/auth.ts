@@ -62,6 +62,10 @@ export function setupAuth(app: Express) {
         if (!user || !user.password) {
           return done(null, false, { message: "اسم المستخدم أو كلمة المرور غير صحيحة" });
         }
+        // Check if account is active
+        if (!user.isActive) {
+          return done(null, false, { message: "الحساب معطل. تواصل مع المالك لتفعيله" });
+        }
         const isValid = await comparePasswords(password, user.password);
         if (!isValid) {
           return done(null, false, { message: "اسم المستخدم أو كلمة المرور غير صحيحة" });
