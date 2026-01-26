@@ -1,4 +1,6 @@
 import { useAuth } from "@/hooks/use-auth";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
 import { 
   Table, 
   TableBody, 
@@ -7,7 +9,7 @@ import {
   TableHeader, 
   TableRow 
 } from "@/components/ui/table";
-import { UserCog, ShieldCheck, Plus, Mail, UserPlus, Lock } from "lucide-react";
+import { ShieldCheck, UserPlus, Trash2, Loader2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,13 +27,76 @@ import { useForm } from "react-hook-form";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 
+type UserData = {
+  id: string;
+  username: string;
+  firstName: string | null;
+  lastName: string | null;
+  email: string | null;
+  permissions: {
+    invoices: boolean;
+    products: boolean;
+    clients: boolean;
+    expenses: boolean;
+    users: boolean;
+  } | null;
+};
+
 export default function UsersPage() {
-  const { user, isLoading } = useAuth();
+  const { user } = useAuth();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const { toast } = useToast();
 
+  const { data: users, isLoading } = useQuery<UserData[]>({
+    queryKey: ["/api/users"],
+  });
+
+  const createUserMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const res = await apiRequest("POST", "/api/users", data);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      toast({
+        title: "نجاح",
+        description: "تم إنشاء المستخدم بنجاح",
+      });
+      setIsDialogOpen(false);
+      form.reset();
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "خطأ",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteUserMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/users/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      toast({
+        title: "نجاح",
+        description: "تم حذف المستخدم بنجاح",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "خطأ",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   const form = useForm({
     defaultValues: {
+      username: "",
       firstName: "",
       lastName: "",
       email: "",
@@ -47,14 +112,7 @@ export default function UsersPage() {
   });
 
   const onSubmit = (data: any) => {
-    console.log("Submitting user data:", data);
-    // Since this is a bypass/test environment, we just show a success toast
-    // In a real scenario, this would call a mutation to save to the database
-    toast({
-      title: "نجاح",
-      description: "تم حفظ بيانات المستخدم وصلاحياته بنجاح في النظام.",
-    });
-    setIsDialogOpen(false);
+    createUserMutation.mutate(data);
   };
 
   const permissionLabels: Record<string, string> = {
@@ -70,12 +128,12 @@ export default function UsersPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="text-right">
           <h1 className="text-3xl font-display font-bold text-foreground">المستخدمين</h1>
-          <p className="text-muted-foreground mt-1">إدارة صلاحيات المستخدمين والوصول للنظام.</p>
+          <p className="text-muted-foreground mt-1">إدارة حسابات المستخدمين وصلاحياتهم.</p>
         </div>
 
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
-            <Button className="gap-2 shadow-lg shadow-primary/20">
+            <Button className="gap-2 shadow-lg shadow-primary/20" data-testid="button-add-user">
               <UserPlus className="w-4 h-4" />
               إضافة مستخدم
             </Button>
@@ -86,6 +144,32 @@ export default function UsersPage() {
             </DialogHeader>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <FormField
+                  control={form.control}
+                  name="username"
+                  render={({ field }) => (
+                    <FormItem className="text-right">
+                      <FormLabel>اسم المستخدم *</FormLabel>
+                      <FormControl>
+                        <Input {...field} className="text-right" placeholder="اسم المستخدم لتسجيل الدخول" data-testid="input-username" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="password"
+                  render={({ field }) => (
+                    <FormItem className="text-right">
+                      <FormLabel>كلمة المرور *</FormLabel>
+                      <FormControl>
+                        <Input type="password" {...field} className="text-right" placeholder="6 أحرف على الأقل" data-testid="input-password" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                 <div className="grid grid-cols-2 gap-4">
                   <FormField
                     control={form.control}
@@ -94,7 +178,7 @@ export default function UsersPage() {
                       <FormItem className="text-right">
                         <FormLabel>الاسم الأول</FormLabel>
                         <FormControl>
-                          <Input {...field} className="text-right" />
+                          <Input {...field} className="text-right" data-testid="input-firstName" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -107,7 +191,7 @@ export default function UsersPage() {
                       <FormItem className="text-right">
                         <FormLabel>الكنية</FormLabel>
                         <FormControl>
-                          <Input {...field} className="text-right" />
+                          <Input {...field} className="text-right" data-testid="input-lastName" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -121,20 +205,7 @@ export default function UsersPage() {
                     <FormItem className="text-right">
                       <FormLabel>البريد الإلكتروني</FormLabel>
                       <FormControl>
-                        <Input type="email" {...field} className="text-right" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="password"
-                  render={({ field }) => (
-                    <FormItem className="text-right">
-                      <FormLabel>كلمة المرور</FormLabel>
-                      <FormControl>
-                        <Input type="password" {...field} className="text-right" />
+                        <Input type="email" {...field} className="text-right" data-testid="input-email" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -155,6 +226,7 @@ export default function UsersPage() {
                               <Checkbox
                                 checked={field.value}
                                 onCheckedChange={field.onChange}
+                                data-testid={`checkbox-permission-${key}`}
                               />
                             </FormControl>
                             <FormLabel className="font-normal cursor-pointer">
@@ -168,7 +240,9 @@ export default function UsersPage() {
                 </div>
 
                 <DialogFooter className="flex-row-reverse gap-2">
-                  <Button type="submit">إضافة المستخدم</Button>
+                  <Button type="submit" disabled={createUserMutation.isPending} data-testid="button-submit-user">
+                    {createUserMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "إضافة المستخدم"}
+                  </Button>
                   <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>إلغاء</Button>
                 </DialogFooter>
               </form>
@@ -181,38 +255,57 @@ export default function UsersPage() {
         {isLoading ? (
           <div className="p-4 space-y-4">
             <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
           </div>
         ) : (
           <Table>
             <TableHeader className="bg-muted/50">
               <TableRow>
                 <TableHead className="text-right">المستخدم</TableHead>
+                <TableHead className="text-right">اسم الدخول</TableHead>
                 <TableHead className="text-right">البريد الإلكتروني</TableHead>
-                <TableHead className="text-right">الدور</TableHead>
-                <TableHead className="text-right">الحالة</TableHead>
+                <TableHead className="text-right">الصلاحيات</TableHead>
+                <TableHead className="text-right">الإجراءات</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              <TableRow>
-                <TableCell className="text-right">
-                  <div className="flex items-center gap-3 flex-row-reverse">
-                    <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold">
-                      {user?.firstName?.[0]}
+              {users?.map((u) => (
+                <TableRow key={u.id}>
+                  <TableCell className="text-right">
+                    <div className="flex items-center gap-3 flex-row-reverse">
+                      <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold">
+                        {u.firstName?.[0] || u.username?.[0]?.toUpperCase()}
+                      </div>
+                      <span className="font-semibold">{u.firstName} {u.lastName}</span>
                     </div>
-                    <span className="font-semibold">{user?.firstName} {user?.lastName}</span>
-                  </div>
-                </TableCell>
-                <TableCell className="text-right text-muted-foreground">{user?.email}</TableCell>
-                <TableCell className="text-right">
-                  <div className="flex items-center gap-2 justify-end text-blue-600 font-medium">
-                    <span>مدير النظام</span>
-                    <ShieldCheck className="w-4 h-4" />
-                  </div>
-                </TableCell>
-                <TableCell className="text-right">
-                  <span className="bg-green-100 text-green-700 px-2 py-1 rounded-full text-xs font-bold">نشط</span>
-                </TableCell>
-              </TableRow>
+                  </TableCell>
+                  <TableCell className="text-right font-mono text-muted-foreground">{u.username}</TableCell>
+                  <TableCell className="text-right text-muted-foreground">{u.email || "-"}</TableCell>
+                  <TableCell className="text-right">
+                    {u.permissions?.users ? (
+                      <div className="flex items-center gap-2 justify-end text-blue-600 font-medium">
+                        <span>مدير النظام</span>
+                        <ShieldCheck className="w-4 h-4" />
+                      </div>
+                    ) : (
+                      <span className="text-muted-foreground">مستخدم عادي</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {u.id !== user?.id && (
+                      <Button 
+                        variant="ghost" 
+                        size="icon"
+                        onClick={() => deleteUserMutation.mutate(u.id)}
+                        disabled={deleteUserMutation.isPending}
+                        data-testid={`button-delete-user-${u.id}`}
+                      >
+                        <Trash2 className="w-4 h-4 text-red-500" />
+                      </Button>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
             </TableBody>
           </Table>
         )}
