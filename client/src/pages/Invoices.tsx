@@ -77,8 +77,17 @@ export default function Invoices() {
     if (!printRef.current) return;
     
     try {
-      // Wait for content to render
-      await new Promise(resolve => setTimeout(resolve, 200));
+      // Fetch full invoice with items
+      const url = `/api/invoices/${invoice.id}`;
+      const res = await fetch(url, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch invoice details");
+      const fullInvoice = await res.json();
+      
+      // Update selected invoice with full data including items
+      setSelectedInvoice(fullInvoice);
+      
+      // Wait for content to render with items
+      await new Promise(resolve => setTimeout(resolve, 300));
       
       const canvas = await html2canvas(printRef.current, {
         scale: 2,
@@ -96,14 +105,14 @@ export default function Invoices() {
       
       // Use blob for more reliable download
       const blob = pdf.output('blob');
-      const url = URL.createObjectURL(blob);
+      const blobUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      link.href = url;
-      link.download = `invoice-${invoice?.invoiceNumber || 'document'}.pdf`;
+      link.href = blobUrl;
+      link.download = `invoice-${fullInvoice?.invoiceNumber || 'document'}.pdf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      URL.revokeObjectURL(blobUrl);
       
       toast({ title: "نجاح", description: "تم تحميل الفاتورة بنجاح" });
     } catch (error) {
@@ -504,10 +513,7 @@ export default function Invoices() {
                       variant="ghost" 
                       size="icon" 
                       className="h-8 w-8"
-                      onClick={() => {
-                        setSelectedInvoice(invoice);
-                        setTimeout(() => downloadPDF(invoice), 200);
-                      }}
+                      onClick={() => downloadPDF(invoice)}
                     >
                       <Download className="w-4 h-4" />
                     </Button>
