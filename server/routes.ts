@@ -88,6 +88,54 @@ export async function registerRoutes(
     res.status(204).end();
   });
 
+  // --- Companies ---
+  app.get(api.companies.list.path, requireAuth, async (req, res) => {
+    const userId = getUserId(req);
+    const companies = await storage.getCompanies(userId);
+    res.json(companies);
+  });
+
+  app.get(api.companies.get.path, requireAuth, async (req, res) => {
+    const company = await storage.getCompany(Number(req.params.id));
+    if (!company) return res.status(404).json({ message: "Company not found" });
+    res.json(company);
+  });
+
+  app.post(api.companies.create.path, requireAuth, async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      const input = api.companies.create.input.parse(req.body);
+      const company = await storage.createCompany({ ...input, userId });
+      res.status(201).json(company);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        res.status(400).json({ message: err.errors[0].message });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  app.put(api.companies.update.path, requireAuth, async (req, res) => {
+    try {
+      const input = api.companies.update.input.parse(req.body);
+      const company = await storage.updateCompany(Number(req.params.id), input);
+      if (!company) return res.status(404).json({ message: "Company not found" });
+      res.json(company);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        res.status(400).json({ message: err.errors[0].message });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  app.delete(api.companies.delete.path, requireAuth, async (req, res) => {
+    await storage.deleteCompany(Number(req.params.id));
+    res.status(204).end();
+  });
+
   // --- Products ---
   app.get(api.products.list.path, requireAuth, async (req, res) => {
     const userId = getUserId(req);

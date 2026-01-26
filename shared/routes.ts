@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { 
   insertClientSchema, clients,
+  insertCompanySchema, companies,
   insertProductSchema, products,
   insertInvoiceSchema, invoices,
   insertExpenseSchema, expenses,
@@ -64,6 +65,51 @@ export const api = {
     delete: {
       method: 'DELETE' as const,
       path: '/api/clients/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+      },
+    },
+  },
+
+  // Companies
+  companies: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/companies',
+      responses: {
+        200: z.array(z.custom<typeof companies.$inferSelect>()),
+      },
+    },
+    get: {
+      method: 'GET' as const,
+      path: '/api/companies/:id',
+      responses: {
+        200: z.custom<typeof companies.$inferSelect>(),
+        404: errorSchemas.notFound,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/companies',
+      input: insertCompanySchema,
+      responses: {
+        201: z.custom<typeof companies.$inferSelect>(),
+        400: errorSchemas.validation,
+      },
+    },
+    update: {
+      method: 'PUT' as const,
+      path: '/api/companies/:id',
+      input: insertCompanySchema.partial(),
+      responses: {
+        200: z.custom<typeof companies.$inferSelect>(),
+        404: errorSchemas.notFound,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/companies/:id',
       responses: {
         204: z.void(),
         404: errorSchemas.notFound,

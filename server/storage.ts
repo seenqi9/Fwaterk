@@ -1,6 +1,7 @@
 import {
-  clients, products, invoices, invoiceItems, expenses,
+  clients, products, invoices, invoiceItems, expenses, companies,
   type Client, type InsertClient,
+  type Company, type InsertCompany,
   type Product, type InsertProduct,
   type Invoice, type InsertInvoice, type InvoiceWithClient,
   type InvoiceItem, type InsertInvoiceItem,
@@ -16,6 +17,13 @@ export interface IStorage {
   createClient(client: InsertClient & { userId: string }): Promise<Client>;
   updateClient(id: number, client: Partial<InsertClient>): Promise<Client | undefined>;
   deleteClient(id: number): Promise<void>;
+
+  // Companies
+  getCompanies(userId: string): Promise<Company[]>;
+  getCompany(id: number): Promise<Company | undefined>;
+  createCompany(company: InsertCompany & { userId: string }): Promise<Company>;
+  updateCompany(id: number, company: Partial<InsertCompany>): Promise<Company | undefined>;
+  deleteCompany(id: number): Promise<void>;
 
   // Products
   getProducts(userId: string): Promise<Product[]>;
@@ -77,6 +85,30 @@ export class DatabaseStorage implements IStorage {
 
   async deleteClient(id: number): Promise<void> {
     await db.delete(clients).where(eq(clients.id, id));
+  }
+
+  // Companies
+  async getCompanies(userId: string): Promise<Company[]> {
+    return await db.select().from(companies).where(eq(companies.userId, userId));
+  }
+
+  async getCompany(id: number): Promise<Company | undefined> {
+    const [company] = await db.select().from(companies).where(eq(companies.id, id));
+    return company;
+  }
+
+  async createCompany(company: InsertCompany & { userId: string }): Promise<Company> {
+    const [newCompany] = await db.insert(companies).values(company).returning();
+    return newCompany;
+  }
+
+  async updateCompany(id: number, update: Partial<InsertCompany>): Promise<Company | undefined> {
+    const [updated] = await db.update(companies).set(update).where(eq(companies.id, id)).returning();
+    return updated;
+  }
+
+  async deleteCompany(id: number): Promise<void> {
+    await db.delete(companies).where(eq(companies.id, id));
   }
 
   // Products

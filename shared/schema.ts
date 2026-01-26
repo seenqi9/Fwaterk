@@ -6,7 +6,7 @@ import { z } from "zod";
 // Re-export auth models (MANDATORY for Replit Auth)
 export * from "./models/auth";
 
-// Clients
+// Clients (Individual)
 export const clients = pgTable("clients", {
   id: serial("id").primaryKey(),
   userId: text("user_id").notNull(), 
@@ -17,6 +17,21 @@ export const clients = pgTable("clients", {
 });
 
 export const insertClientSchema = createInsertSchema(clients).omit({ id: true, userId: true });
+
+// Companies
+export const companies = pgTable("companies", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  name: text("name").notNull(),
+  email: text("email"),
+  phone: text("phone"),
+  address: text("address"),
+  taxNumber: text("tax_number"),
+  commercialRegister: text("commercial_register"),
+  contactPerson: text("contact_person"),
+});
+
+export const insertCompanySchema = createInsertSchema(companies).omit({ id: true, userId: true });
 
 // Products
 export const products = pgTable("products", {
@@ -96,6 +111,9 @@ export const invoiceItemsRelations = relations(invoiceItems, ({ one }) => ({
 // API Types
 export type Client = typeof clients.$inferSelect;
 export type InsertClient = z.infer<typeof insertClientSchema>;
+
+export type Company = typeof companies.$inferSelect;
+export type InsertCompany = z.infer<typeof insertCompanySchema>;
 
 export type Product = typeof products.$inferSelect;
 export type InsertProduct = z.infer<typeof insertProductSchema>;

@@ -4,6 +4,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { 
   LayoutDashboard, 
   Users, 
+  User,
+  Building2,
   Package, 
   Receipt, 
   Wallet, 
@@ -33,16 +35,30 @@ export function Layout({ children }: LayoutProps) {
   const [productsExpanded, setProductsExpanded] = useState(
     location === "/products" || location === "/top-selling"
   );
+  const [clientsExpanded, setClientsExpanded] = useState(
+    location === "/clients" || location === "/companies"
+  );
 
   const navItems = [
     { href: "/", label: "لوحة التحكم", icon: LayoutDashboard, key: "dashboard" },
     { href: "/invoices", label: "الفواتير", icon: Receipt, key: "invoices" },
-    { href: "/clients", label: "العملاء", icon: Users, key: "clients" },
+    { 
+      href: "/clients", 
+      label: "العملاء والشركات", 
+      icon: Users, 
+      key: "clients",
+      expandedState: "clients",
+      subItems: [
+        { href: "/clients", label: "العملاء", icon: User },
+        { href: "/companies", label: "الشركات", icon: Building2 },
+      ]
+    },
     { 
       href: "/products", 
       label: "المخزون والمنتجات", 
       icon: Boxes, 
       key: "products",
+      expandedState: "products",
       subItems: [
         { href: "/products", label: "قائمة المنتجات", icon: Package },
         { href: "/top-selling", label: "الأعلى مبيعًا", icon: Award },
@@ -82,10 +98,20 @@ export function Layout({ children }: LayoutProps) {
             const isSubActive = hasSubItems && item.subItems?.some(sub => location === sub.href);
             
             if (hasSubItems) {
+              const expandedState = (item as any).expandedState;
+              const isExpanded = expandedState === "products" ? productsExpanded : clientsExpanded;
+              const toggleExpand = () => {
+                if (expandedState === "products") {
+                  setProductsExpanded(!productsExpanded);
+                } else {
+                  setClientsExpanded(!clientsExpanded);
+                }
+              };
+              
               return (
-                <div key={item.href}>
+                <div key={item.key}>
                   <button
-                    onClick={() => setProductsExpanded(!productsExpanded)}
+                    onClick={toggleExpand}
                     className={cn(
                       "w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl transition-all duration-200 group",
                       isSubActive
@@ -99,10 +125,10 @@ export function Layout({ children }: LayoutProps) {
                     </div>
                     <ChevronDown className={cn(
                       "w-4 h-4 transition-transform",
-                      productsExpanded ? "rotate-180" : ""
+                      isExpanded ? "rotate-180" : ""
                     )} />
                   </button>
-                  {productsExpanded && (
+                  {isExpanded && (
                     <div className="mr-4 mt-1 space-y-1 border-r-2 border-border pr-3">
                       {item.subItems?.map((subItem) => {
                         const isSubItemActive = location === subItem.href;
