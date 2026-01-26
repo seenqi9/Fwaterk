@@ -15,6 +15,17 @@ function getUserId(req: any): string {
   throw new Error("User not authenticated");
 }
 
+// Helper to check if user has admin/users permission
+function hasUsersPermission(req: any): boolean {
+  if (req.user && req.user.permissions) {
+    const permissions = typeof req.user.permissions === 'string' 
+      ? JSON.parse(req.user.permissions) 
+      : req.user.permissions;
+    return permissions.users === true;
+  }
+  return false;
+}
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -315,6 +326,10 @@ export async function registerRoutes(
   // --- Users Management (Admin Only) ---
   app.get("/api/users", requireAuth, async (req, res) => {
     try {
+      // Check if user has admin permission
+      if (!hasUsersPermission(req)) {
+        return res.status(403).json({ message: "ليس لديك صلاحية الوصول لهذه الصفحة" });
+      }
       const users = await storage.getUsers();
       // Remove passwords from response
       const usersWithoutPasswords = users.map(({ password, ...user }) => user);
@@ -327,10 +342,19 @@ export async function registerRoutes(
 
   app.post("/api/users", requireAuth, async (req, res) => {
     try {
+      // Check if user has admin permission
+      if (!hasUsersPermission(req)) {
+        return res.status(403).json({ message: "ليس لديك صلاحية إنشاء مستخدمين جدد" });
+      }
+
       const { username, password, firstName, lastName, email, permissions } = req.body;
       
       if (!username || !password) {
         return res.status(400).json({ message: "اسم المستخدم وكلمة المرور مطلوبان" });
+      }
+
+      if (password.length < 6) {
+        return res.status(400).json({ message: "كلمة المرور يجب أن تكون 6 أحرف على الأقل" });
       }
 
       const existingUser = await storage.getUserByUsername(username);
@@ -367,6 +391,11 @@ export async function registerRoutes(
 
   app.delete("/api/users/:id", requireAuth, async (req, res) => {
     try {
+      // Check if user has admin permission
+      if (!hasUsersPermission(req)) {
+        return res.status(403).json({ message: "ليس لديك صلاحية حذف المستخدمين" });
+      }
+      
       const userId = req.params.id;
       // Don't allow deleting yourself
       if (userId === getUserId(req)) {
