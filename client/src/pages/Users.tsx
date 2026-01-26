@@ -18,7 +18,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogTrigger,
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -135,13 +134,12 @@ export default function UsersPage() {
           <p className="text-muted-foreground mt-1">إدارة حسابات المستخدمين وصلاحياتهم.</p>
         </div>
 
+        <Button className="gap-2 shadow-lg shadow-primary/20" onClick={() => setIsDialogOpen(true)} data-testid="button-add-user">
+          <UserPlus className="w-4 h-4" />
+          إضافة مستخدم
+        </Button>
+        
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogTrigger asChild>
-            <Button className="gap-2 shadow-lg shadow-primary/20" data-testid="button-add-user">
-              <UserPlus className="w-4 h-4" />
-              إضافة مستخدم
-            </Button>
-          </DialogTrigger>
           <DialogContent className="sm:max-w-[500px]" dir="rtl">
             <DialogHeader>
               <DialogTitle className="text-right">إضافة مستخدم جديد</DialogTitle>
