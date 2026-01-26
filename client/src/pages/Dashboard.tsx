@@ -214,7 +214,7 @@ export default function Dashboard() {
                 <div key={invoice.id} className="flex items-center justify-between group flex-row-reverse">
                   <div className="space-y-1 text-right">
                     <p className="text-sm font-medium leading-none group-hover:text-primary transition-colors">
-                      {invoice.client.name}
+                      {invoice.client?.name || invoice.company?.name || invoice.buyerName || "بدون اسم"}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {invoice.invoiceNumber}

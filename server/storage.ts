@@ -203,14 +203,21 @@ export class DatabaseStorage implements IStorage {
           itemsData.map(item => ({ ...item, invoiceId: invoice.id }))
         );
 
-        // Update stock levels for each item
+        // Update stock levels only for inventory-tracked products (with userId check for security)
         for (const item of itemsData) {
-          if (item.productId) {
-            await tx.update(products)
-              .set({ 
-                stockQuantity: sql`${products.stockQuantity} - ${item.quantity}` 
-              })
-              .where(eq(products.id, item.productId));
+          if (item.productId && item.quantity && item.quantity > 0) {
+            // Check if product belongs to user and has inventory tracking enabled
+            const [product] = await tx.select().from(products).where(
+              and(eq(products.id, item.productId), eq(products.userId, invoiceData.userId))
+            );
+            if (product && product.isInventoryTracked) {
+              // Prevent negative stock by using GREATEST(0, ...)
+              await tx.update(products)
+                .set({ 
+                  stockQuantity: sql`GREATEST(0, ${products.stockQuantity} - ${item.quantity})` 
+                })
+                .where(and(eq(products.id, item.productId), eq(products.userId, invoiceData.userId)));
+            }
           }
         }
       }
