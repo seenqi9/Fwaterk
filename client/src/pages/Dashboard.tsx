@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useDashboardStats } from "@/hooks/use-dashboard";
 import { useInvoices } from "@/hooks/use-invoices";
+import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
   TrendingUp, 
@@ -38,6 +39,8 @@ interface TopSellingProduct {
 export default function Dashboard() {
   const { data: stats, isLoading: statsLoading } = useDashboardStats();
   const { data: invoices, isLoading: invoicesLoading } = useInvoices();
+  const { t, i18n } = useTranslation();
+  const isRTL = i18n.language === 'ar';
   const [showPartialDialog, setShowPartialDialog] = useState(false);
   const [, setLocation] = useLocation();
 
@@ -53,14 +56,14 @@ export default function Dashboard() {
   }, 0);
 
   const chartData = [
-    { name: 'الإيرادات', amount: stats?.totalRevenue || 0 },
-    { name: 'المصروفات', amount: stats?.totalExpenses || 0 },
-    { name: 'الأرباح', amount: stats?.netProfit || 0 },
+    { name: t('dashboard.totalRevenue'), amount: stats?.totalRevenue || 0 },
+    { name: t('dashboard.totalExpenses'), amount: stats?.totalExpenses || 0 },
+    { name: t('dashboard.netProfit'), amount: stats?.netProfit || 0 },
   ];
 
   if (statsLoading || invoicesLoading) {
     return (
-      <div className="space-y-8" dir="rtl">
+      <div className="space-y-8" dir={isRTL ? 'rtl' : 'ltr'}>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {[1, 2, 3, 4].map((i) => (
             <Skeleton key={i} className="h-32 rounded-xl" />
@@ -72,26 +75,26 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="space-y-8" dir="rtl">
-      <div className="text-right">
-        <h1 className="text-3xl font-display font-bold text-foreground">لوحة التحكم</h1>
-        <p className="text-muted-foreground mt-2">نظرة عامة على الأداء المالي والنشاط الأخير.</p>
+    <div className="space-y-8" dir={isRTL ? 'rtl' : 'ltr'}>
+      <div className={isRTL ? "text-right" : "text-left"}>
+        <h1 className="text-3xl font-display font-bold text-foreground">{t('dashboard.title')}</h1>
+        <p className="text-muted-foreground mt-2">{t('dashboard.subtitle')}</p>
       </div>
 
       {/* Stats Cards */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-5">
         <Card className="shadow-sm hover:shadow-md transition-shadow">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">إجمالي الإيرادات</CardTitle>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">{t('dashboard.totalRevenue')}</CardTitle>
             <div className="h-8 w-8 rounded-full bg-green-100 flex items-center justify-center">
               <TrendingUp className="h-4 w-4 text-green-600" />
             </div>
           </CardHeader>
-          <CardContent className="text-right">
-            <div className="text-2xl font-bold text-foreground">{Number(stats?.totalRevenue).toFixed(2)} ر.س</div>
-            <p className="text-xs text-muted-foreground mt-1 flex items-center justify-end">
-              <ArrowUpRight className="h-3 w-3 ml-1 text-green-500" /> 
-              +12.5% من الشهر الماضي
+          <CardContent className={isRTL ? "text-right" : "text-left"}>
+            <div className="text-2xl font-bold text-foreground">{Number(stats?.totalRevenue).toFixed(2)} {t('dashboard.sar')}</div>
+            <p className={`text-xs text-muted-foreground mt-1 flex items-center ${isRTL ? 'justify-end' : 'justify-start'}`}>
+              <ArrowUpRight className={`h-3 w-3 ${isRTL ? 'ml-1' : 'mr-1'} text-green-500`} /> 
+              {t('dashboard.fromLastMonth', { defaultValue: isRTL ? '+12.5% من الشهر الماضي' : '+12.5% from last month' })}
             </p>
           </CardContent>
         </Card>

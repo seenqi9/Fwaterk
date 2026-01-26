@@ -1,5 +1,6 @@
 {
   "common": {
+    "appName": "فواتيرك",
     "save": "حفظ",
     "cancel": "إلغاء",
     "delete": "حذف",
@@ -32,7 +33,8 @@
     "logout": "تسجيل الخروج",
     "language": "اللغة",
     "arabic": "العربية",
-    "english": "English"
+    "english": "English",
+    "and": "و"
   },
   "nav": {
     "dashboard": "لوحة التحكم",
@@ -138,6 +140,7 @@
     "inventoryTracked": "تتبع المخزون",
     "service": "خدمة",
     "trackedProduct": "منتج مخزون",
+    "topSelling": "الأعلى مبيعًا",
     "deleteConfirm": "هل أنت متأكد من حذف هذا المنتج؟"
   },
   "expenses": {
@@ -224,7 +227,9 @@
   },
   "reports": {
     "title": "التقارير",
+    "overview": "نظرة عامة",
     "salesReport": "تقرير المبيعات",
+    "inventoryReport": "تقرير المخزون",
     "expensesReport": "تقرير المصروفات",
     "profitReport": "تقرير الأرباح",
     "taxReport": "تقرير الضرائب",

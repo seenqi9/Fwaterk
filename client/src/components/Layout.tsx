@@ -36,6 +36,8 @@ interface LayoutProps {
 export function Layout({ children }: LayoutProps) {
   const [location] = useLocation();
   const { user, logoutMutation } = useAuth();
+  const { t, i18n } = useTranslation();
+  const isRTL = i18n.language === 'ar';
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [productsExpanded, setProductsExpanded] = useState(
     location === "/products" || location === "/top-selling"
@@ -51,56 +53,56 @@ export function Layout({ children }: LayoutProps) {
   );
 
   const navItems = [
-    { href: "/", label: "لوحة التحكم", icon: LayoutDashboard, key: "dashboard" },
+    { href: "/", label: t('nav.dashboard'), icon: LayoutDashboard, key: "dashboard" },
     { 
       href: "/invoices", 
-      label: "الفواتير", 
+      label: t('nav.invoices'), 
       icon: Receipt, 
       key: "invoices",
       expandedState: "invoices",
       subItems: [
-        { href: "/quotes", label: "عروض الأسعار", icon: FilePlus },
-        { href: "/invoices-b2c", label: "الفواتير", icon: FileText },
-        { href: "/invoices-b2b", label: "فواتير الشركات", icon: FileCheck },
+        { href: "/quotes", label: t('nav.quotes'), icon: FilePlus },
+        { href: "/invoices-b2c", label: t('nav.invoicesB2C'), icon: FileText },
+        { href: "/invoices-b2b", label: t('nav.invoicesB2B'), icon: FileCheck },
       ]
     },
     { 
       href: "/clients", 
-      label: "العملاء والشركات", 
+      label: t('clients.title') + ' ' + t('common.and', { defaultValue: '&' }) + ' ' + t('companies.title'), 
       icon: Users, 
       key: "clients",
       expandedState: "clients",
       subItems: [
-        { href: "/clients", label: "العملاء", icon: User },
-        { href: "/companies", label: "الشركات", icon: Building2 },
+        { href: "/clients", label: t('clients.title'), icon: User },
+        { href: "/companies", label: t('companies.title'), icon: Building2 },
       ]
     },
     { 
       href: "/products", 
-      label: "المخزون والمنتجات", 
+      label: t('products.title'), 
       icon: Boxes, 
       key: "products",
       expandedState: "products",
       subItems: [
-        { href: "/products", label: "قائمة المنتجات", icon: Package },
-        { href: "/top-selling", label: "الأعلى مبيعًا", icon: Award },
+        { href: "/products", label: t('products.title'), icon: Package },
+        { href: "/top-selling", label: t('products.topSelling', { defaultValue: 'Top Selling' }), icon: Award },
       ]
     },
-    { href: "/expenses", label: "المصروفات", icon: Wallet, key: "expenses" },
+    { href: "/expenses", label: t('expenses.title'), icon: Wallet, key: "expenses" },
     { 
       href: "/reports", 
-      label: "التقارير", 
+      label: t('reports.title'), 
       icon: BarChart3, 
       key: "reports",
       expandedState: "reports",
       subItems: [
-        { href: "/reports", label: "نظرة عامة", icon: BarChart3 },
-        { href: "/sales-report", label: "تقرير المبيعات", icon: Receipt },
-        { href: "/inventory-report", label: "تقرير المخزون", icon: Package },
+        { href: "/reports", label: t('reports.overview', { defaultValue: 'Overview' }), icon: BarChart3 },
+        { href: "/sales-report", label: t('reports.salesReport'), icon: Receipt },
+        { href: "/inventory-report", label: t('reports.inventoryReport', { defaultValue: 'Inventory Report' }), icon: Package },
       ]
     },
-    { href: "/users", label: "المستخدمين", icon: UserCog, key: "users" },
-    { href: "/settings", label: "الإعدادات", icon: Settings, key: "settings" },
+    { href: "/users", label: t('nav.users'), icon: UserCog, key: "users" },
+    { href: "/settings", label: t('nav.settings'), icon: Settings, key: "settings" },
   ];
 
   const NavContent = () => {
@@ -114,13 +116,13 @@ export function Layout({ children }: LayoutProps) {
     });
 
     return (
-      <div className="flex flex-col h-full" dir="rtl">
+      <div className="flex flex-col h-full" dir={isRTL ? 'rtl' : 'ltr'}>
         <div className="p-6 border-b border-border/50">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-primary/60 flex items-center justify-center shadow-lg shadow-primary/20">
               <Receipt className="text-white w-6 h-6" />
             </div>
-            <span className="font-display font-bold text-xl tracking-tight">فواتيرك</span>
+            <span className="font-display font-bold text-xl tracking-tight">{t('common.appName', { defaultValue: 'فواتيرك' })}</span>
           </div>
         </div>
 
@@ -223,8 +225,8 @@ export function Layout({ children }: LayoutProps) {
             onClick={() => logoutMutation.mutate()}
             data-testid="button-logout"
           >
-            <LogOut className="w-4 h-4 ml-2" />
-            <span>تسجيل الخروج</span>
+            <LogOut className={cn("w-4 h-4", isRTL ? "ml-2" : "mr-2")} />
+            <span>{t('common.logout')}</span>
           </button>
         </div>
       </div>
@@ -232,19 +234,19 @@ export function Layout({ children }: LayoutProps) {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50/50 flex flex-row-reverse" dir="rtl">
+    <div className={cn("min-h-screen bg-gray-50/50 flex", isRTL ? "flex-row-reverse" : "flex-row")} dir={isRTL ? 'rtl' : 'ltr'}>
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-72 bg-card border-l border-border h-screen sticky top-0 overflow-y-auto">
+      <aside className={cn("hidden lg:block w-72 bg-card h-screen sticky top-0 overflow-y-auto", isRTL ? "border-l" : "border-r", "border-border")}>
         <NavContent />
       </aside>
 
       {/* Mobile Header */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-card border-b border-border flex flex-row-reverse items-center justify-between px-4 z-40" dir="rtl">
+      <div className={cn("lg:hidden fixed top-0 left-0 right-0 h-16 bg-card border-b border-border flex items-center justify-between px-4 z-40", isRTL ? "flex-row-reverse" : "flex-row")} dir={isRTL ? 'rtl' : 'ltr'}>
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
             <Receipt className="text-white w-5 h-5" />
           </div>
-          <span className="font-display font-bold text-lg">فواتيرك</span>
+          <span className="font-display font-bold text-lg">{t('common.appName', { defaultValue: 'فواتيرك' })}</span>
         </div>
         <div className="flex items-center gap-2">
           <LanguageSwitcher />
@@ -262,7 +264,7 @@ export function Layout({ children }: LayoutProps) {
       </div>
 
       {/* Main Content */}
-      <main className="flex-1 pt-16 lg:pt-0 overflow-x-hidden text-right">
+      <main className={cn("flex-1 pt-16 lg:pt-0 overflow-x-hidden", isRTL ? "text-right" : "text-left")}>
         <div className="container mx-auto p-4 md:p-8 max-w-7xl animate-in fade-in duration-500">
           {children}
         </div>

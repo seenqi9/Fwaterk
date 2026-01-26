@@ -1,5 +1,6 @@
 {
   "common": {
+    "appName": "Fawatirak",
     "save": "Save",
     "cancel": "Cancel",
     "delete": "Delete",
@@ -32,7 +33,8 @@
     "logout": "Logout",
     "language": "Language",
     "arabic": "العربية",
-    "english": "English"
+    "english": "English",
+    "and": "&"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -138,6 +140,7 @@
     "inventoryTracked": "Inventory Tracked",
     "service": "Service",
     "trackedProduct": "Tracked Product",
+    "topSelling": "Top Selling",
     "deleteConfirm": "Are you sure you want to delete this product?"
   },
   "expenses": {
@@ -224,7 +227,9 @@
   },
   "reports": {
     "title": "Reports",
+    "overview": "Overview",
     "salesReport": "Sales Report",
+    "inventoryReport": "Inventory Report",
     "expensesReport": "Expenses Report",
     "profitReport": "Profit Report",
     "taxReport": "Tax Report",
