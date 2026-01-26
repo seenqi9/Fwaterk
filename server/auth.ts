@@ -132,7 +132,9 @@ export function setupAuth(app: Express) {
       req.login(user, (err) => {
         if (err) return next(err);
         const { password: _, ...userWithoutPassword } = user;
-        res.status(200).json(userWithoutPassword);
+        // Check if user is super admin (saad96 with no ownerId)
+        const isSuperAdmin = user.username === "saad96" && !user.ownerId;
+        res.status(200).json({ ...userWithoutPassword, isSuperAdmin });
       });
     })(req, res, next);
   });
