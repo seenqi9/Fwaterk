@@ -159,6 +159,7 @@ export class DatabaseStorage implements IStorage {
       .set(updateData)
       .where(eq(invoices.id, id))
       .returning();
+    
     return updated;
   }
 

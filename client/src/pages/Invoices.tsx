@@ -545,7 +545,9 @@ export default function Invoices() {
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">المبلغ المدفوع سابقاً:</span>
-                <span className="font-bold text-blue-600">{Number(invoices?.find(i => i.id === selectedInvoice?.id)?.paidAmount || 0).toFixed(2)} ر.س</span>
+                <span className="font-bold text-blue-600">
+                  {Number(invoices?.find(i => i.id === selectedInvoice?.id)?.paidAmount || 0).toFixed(2)} ر.س
+                </span>
               </div>
               <div className="flex justify-between border-t border-border/50 pt-2 mt-1">
                 <span className="text-muted-foreground font-bold">المتبقي:</span>
