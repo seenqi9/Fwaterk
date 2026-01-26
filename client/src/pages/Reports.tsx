@@ -19,8 +19,12 @@ import {
   Wallet,
   PieChart,
   ArrowUpRight,
-  ArrowDownRight
+  ArrowDownRight,
+  FileDown
 } from "lucide-react";
+import { jsPDF } from "jspdf";
+import { useToast } from "@/hooks/use-toast";
+import { format } from "date-fns";
 import {
   BarChart,
   Bar,
@@ -156,6 +160,152 @@ export default function Reports() {
   }).sort((a, b) => b.total - a.total).slice(0, 5);
 
   const lowStockProducts = products.filter(p => p.stock < 10).sort((a, b) => a.stock - b.stock);
+  const { toast } = useToast();
+
+  const downloadExpensesReport = () => {
+    if (expenseCategoryData.length === 0) {
+      toast({ title: "لا توجد مصروفات", description: "لا توجد مصروفات لتصديرها", variant: "destructive" });
+      return;
+    }
+    const doc = new jsPDF();
+    doc.setFont("helvetica");
+    doc.setFontSize(20);
+    doc.text("Expenses Report", 105, 20, { align: "center" });
+    doc.setFontSize(12);
+    doc.text(`Year: ${selectedYear}`, 105, 30, { align: "center" });
+    doc.text(`Total Expenses: ${totalExpenses.toLocaleString()} SAR`, 20, 45);
+    
+    let y = 60;
+    doc.setFillColor(240, 240, 240);
+    doc.rect(15, y - 5, 180, 8, "F");
+    doc.setFontSize(11);
+    doc.text("Category", 20, y);
+    doc.text("Amount (SAR)", 120, y);
+    doc.text("Percentage", 160, y);
+    
+    y += 10;
+    expenseCategoryData.forEach((cat) => {
+      const percent = ((cat.value / totalExpenses) * 100).toFixed(1);
+      doc.text(cat.name, 20, y);
+      doc.text(cat.value.toLocaleString(), 120, y);
+      doc.text(`${percent}%`, 160, y);
+      y += 7;
+    });
+    
+    doc.save(`expenses-report-${selectedYear}.pdf`);
+    toast({ title: "تم تحميل التقرير", description: "تم تصدير تقرير المصروفات" });
+  };
+
+  const downloadClientsReport = () => {
+    if (topClients.length === 0) {
+      toast({ title: "لا توجد بيانات", description: "لا توجد بيانات عملاء", variant: "destructive" });
+      return;
+    }
+    const doc = new jsPDF();
+    doc.setFont("helvetica");
+    doc.setFontSize(20);
+    doc.text("Top Clients Report", 105, 20, { align: "center" });
+    doc.setFontSize(12);
+    doc.text(`Generated: ${format(new Date(), "yyyy-MM-dd")}`, 105, 30, { align: "center" });
+    
+    let y = 50;
+    doc.setFillColor(240, 240, 240);
+    doc.rect(15, y - 5, 180, 8, "F");
+    doc.setFontSize(11);
+    doc.text("#", 20, y);
+    doc.text("Client Name", 35, y);
+    doc.text("Email", 90, y);
+    doc.text("Total (SAR)", 140, y);
+    doc.text("Invoices", 175, y);
+    
+    y += 10;
+    topClients.forEach((client, index) => {
+      doc.text(`${index + 1}`, 20, y);
+      doc.text(client.name.substring(0, 20), 35, y);
+      doc.text((client.email || "-").substring(0, 20), 90, y);
+      doc.text(client.total.toLocaleString(), 140, y);
+      doc.text(`${client.invoiceCount}`, 175, y);
+      y += 7;
+    });
+    
+    doc.save(`top-clients-report-${format(new Date(), "yyyy-MM-dd")}.pdf`);
+    toast({ title: "تم تحميل التقرير", description: "تم تصدير تقرير العملاء" });
+  };
+
+  const downloadInventoryReport = () => {
+    if (products.length === 0) {
+      toast({ title: "لا توجد منتجات", description: "لا توجد منتجات لتصديرها", variant: "destructive" });
+      return;
+    }
+    const doc = new jsPDF();
+    doc.setFont("helvetica");
+    doc.setFontSize(20);
+    doc.text("Inventory Report", 105, 20, { align: "center" });
+    doc.setFontSize(12);
+    doc.text(`Generated: ${format(new Date(), "yyyy-MM-dd")}`, 105, 30, { align: "center" });
+    
+    doc.text(`Total Products: ${products.length}`, 20, 45);
+    doc.text(`Total Units: ${products.reduce((sum, p) => sum + p.stock, 0)}`, 20, 52);
+    doc.text(`Low Stock Products: ${lowStockProducts.length}`, 20, 59);
+    doc.text(`Out of Stock: ${products.filter(p => p.stock === 0).length}`, 20, 66);
+    
+    let y = 80;
+    doc.setFillColor(240, 240, 240);
+    doc.rect(15, y - 5, 180, 8, "F");
+    doc.setFontSize(10);
+    doc.text("Product Name", 20, y);
+    doc.text("Price (SAR)", 100, y);
+    doc.text("Stock", 140, y);
+    doc.text("Status", 165, y);
+    
+    y += 10;
+    products.forEach((product) => {
+      if (y > 270) { doc.addPage(); y = 20; }
+      doc.text(product.name.substring(0, 30), 20, y);
+      doc.text(parseFloat(product.price).toLocaleString(), 100, y);
+      doc.text(`${product.stock}`, 140, y);
+      doc.text(product.stock === 0 ? "Out" : product.stock < 10 ? "Low" : "OK", 165, y);
+      y += 7;
+    });
+    
+    doc.save(`inventory-report-${format(new Date(), "yyyy-MM-dd")}.pdf`);
+    toast({ title: "تم تحميل التقرير", description: "تم تصدير تقرير المخزون" });
+  };
+
+  const downloadSalesReport = () => {
+    const doc = new jsPDF();
+    doc.setFont("helvetica");
+    doc.setFontSize(20);
+    doc.text("Sales Report", 105, 20, { align: "center" });
+    doc.setFontSize(12);
+    doc.text(`Year: ${selectedYear}`, 105, 30, { align: "center" });
+    
+    doc.text(`Total Revenue: ${totalRevenue.toLocaleString()} SAR`, 20, 45);
+    doc.text(`Total Expenses: ${totalExpenses.toLocaleString()} SAR`, 20, 52);
+    doc.text(`Net Profit: ${netProfit.toLocaleString()} SAR`, 20, 59);
+    doc.text(`Pending Invoices: ${pendingAmount.toLocaleString()} SAR (${pendingInvoices.length} invoices)`, 20, 66);
+    
+    let y = 85;
+    doc.setFillColor(240, 240, 240);
+    doc.rect(15, y - 5, 180, 8, "F");
+    doc.setFontSize(10);
+    doc.text("Month", 20, y);
+    doc.text("Revenue", 70, y);
+    doc.text("Expenses", 110, y);
+    doc.text("Profit", 150, y);
+    
+    y += 10;
+    monthlyData.forEach((month) => {
+      doc.text(month.name, 20, y);
+      doc.text(month["الإيرادات"].toLocaleString(), 70, y);
+      doc.text(month["المصروفات"].toLocaleString(), 110, y);
+      doc.text(month["الربح"].toLocaleString(), 150, y);
+      y += 7;
+    });
+    
+    doc.save(`sales-report-${selectedYear}.pdf`);
+    toast({ title: "تم تحميل التقرير", description: "تم تصدير تقرير المبيعات" });
+  };
 
   return (
     <div className="space-y-6">
@@ -273,6 +423,12 @@ export default function Reports() {
         </TabsList>
 
         <TabsContent value="sales" className="space-y-4">
+          <div className="flex justify-end mb-2">
+            <Button variant="outline" size="sm" onClick={downloadSalesReport} className="gap-2" data-testid="button-download-sales">
+              <FileDown className="h-4 w-4" />
+              تحميل تقرير المبيعات
+            </Button>
+          </div>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <Card className="lg:col-span-2">
               <CardHeader>
@@ -332,6 +488,12 @@ export default function Reports() {
         </TabsContent>
 
         <TabsContent value="expenses" className="space-y-4">
+          <div className="flex justify-end mb-2">
+            <Button variant="outline" size="sm" onClick={downloadExpensesReport} className="gap-2" data-testid="button-download-expenses">
+              <FileDown className="h-4 w-4" />
+              تحميل تقرير المصروفات
+            </Button>
+          </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <Card>
               <CardHeader>
@@ -390,6 +552,12 @@ export default function Reports() {
         </TabsContent>
 
         <TabsContent value="clients" className="space-y-4">
+          <div className="flex justify-end mb-2">
+            <Button variant="outline" size="sm" onClick={downloadClientsReport} className="gap-2" data-testid="button-download-clients">
+              <FileDown className="h-4 w-4" />
+              تحميل تقرير العملاء
+            </Button>
+          </div>
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">أفضل العملاء</CardTitle>
@@ -421,6 +589,12 @@ export default function Reports() {
         </TabsContent>
 
         <TabsContent value="inventory" className="space-y-4">
+          <div className="flex justify-end mb-2">
+            <Button variant="outline" size="sm" onClick={downloadInventoryReport} className="gap-2" data-testid="button-download-inventory">
+              <FileDown className="h-4 w-4" />
+              تحميل تقرير المخزون
+            </Button>
+          </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <Card>
               <CardHeader>

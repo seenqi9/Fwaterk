@@ -11,7 +11,7 @@ import {
   TableHeader, 
   TableRow 
 } from "@/components/ui/table";
-import { Plus, Search, FileText, Download, MoreHorizontal, CheckCircle, Clock, Building2 } from "lucide-react";
+import { Plus, Search, FileText, Download, MoreHorizontal, CheckCircle, Clock, Building2, FileDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
@@ -144,6 +144,78 @@ export default function InvoicesB2B() {
     
     return matchesSearch && matchesDateFrom && matchesDateTo && matchesStatus;
   });
+
+  const downloadReport = () => {
+    if (!filteredInvoices || filteredInvoices.length === 0) {
+      toast({
+        title: "لا توجد فواتير",
+        description: "لا توجد فواتير لتصديرها في الفترة المحددة",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const doc = new jsPDF();
+    doc.setFont("helvetica");
+    
+    // Title
+    doc.setFontSize(20);
+    doc.text("Invoice Report - B2B", 105, 20, { align: "center" });
+    
+    // Date range
+    doc.setFontSize(12);
+    const dateRangeText = dateFrom && dateTo 
+      ? `From: ${dateFrom} - To: ${dateTo}`
+      : dateFrom 
+        ? `From: ${dateFrom}` 
+        : dateTo 
+          ? `To: ${dateTo}` 
+          : "All Dates";
+    doc.text(dateRangeText, 105, 30, { align: "center" });
+    
+    // Summary
+    const totalRevenue = filteredInvoices.reduce((sum, inv) => sum + parseFloat(inv.totalAmount || "0"), 0);
+    const paidAmount = filteredInvoices.reduce((sum, inv) => sum + parseFloat(inv.paidAmount || "0"), 0);
+    const pendingAmount = totalRevenue - paidAmount;
+    
+    doc.setFontSize(11);
+    doc.text(`Total Invoices: ${filteredInvoices.length}`, 20, 45);
+    doc.text(`Total Amount: ${totalRevenue.toFixed(2)} SAR`, 20, 52);
+    doc.text(`Paid Amount: ${paidAmount.toFixed(2)} SAR`, 20, 59);
+    doc.text(`Pending Amount: ${pendingAmount.toFixed(2)} SAR`, 20, 66);
+    
+    // Table header
+    let y = 80;
+    doc.setFillColor(240, 240, 240);
+    doc.rect(15, y - 5, 180, 8, "F");
+    doc.setFontSize(10);
+    doc.text("Invoice #", 20, y);
+    doc.text("Date", 50, y);
+    doc.text("Company", 80, y);
+    doc.text("Amount", 130, y);
+    doc.text("Status", 165, y);
+    
+    // Table rows
+    y += 10;
+    filteredInvoices.forEach((inv) => {
+      if (y > 270) {
+        doc.addPage();
+        y = 20;
+      }
+      doc.text(inv.invoiceNumber || "-", 20, y);
+      doc.text(format(new Date(inv.date), "yyyy-MM-dd"), 50, y);
+      doc.text((inv.company?.name || inv.buyerName || "-").substring(0, 20), 80, y);
+      doc.text(`${parseFloat(inv.totalAmount || "0").toFixed(2)}`, 130, y);
+      doc.text(inv.status || "-", 165, y);
+      y += 7;
+    });
+    
+    doc.save(`invoices-report-b2b-${format(new Date(), "yyyy-MM-dd")}.pdf`);
+    toast({
+      title: "تم تحميل التقرير",
+      description: `تم تصدير ${filteredInvoices.length} فاتورة`,
+    });
+  };
 
   const getStatusLabel = (status: string) => {
     switch (status) {
@@ -687,6 +759,16 @@ export default function InvoicesB2B() {
               data-testid="input-date-to"
             />
           </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={downloadReport}
+            className="gap-2"
+            data-testid="button-download-report"
+          >
+            <FileDown className="h-4 w-4" />
+            تحميل التقرير
+          </Button>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button

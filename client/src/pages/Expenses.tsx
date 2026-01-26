@@ -18,7 +18,8 @@ import {
   DialogTrigger,
   DialogFooter
 } from "@/components/ui/dialog";
-import { Plus, Search, Wallet, Trash2, Calendar as CalendarIcon } from "lucide-react";
+import { Plus, Search, Wallet, Trash2, Calendar as CalendarIcon, FileDown } from "lucide-react";
+import { jsPDF } from "jspdf";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertExpenseSchema } from "@shared/schema";
@@ -31,6 +32,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 export default function Expenses() {
   const { data: expenses, isLoading } = useExpenses();
   const [search, setSearch] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const { toast } = useToast();
   const createExpense = useCreateExpense();
   const deleteExpense = useDeleteExpense();
@@ -58,10 +61,76 @@ export default function Expenses() {
     });
   };
 
-  const filteredExpenses = expenses?.filter(e => 
-    e.description.toLowerCase().includes(search.toLowerCase()) ||
-    e.category.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredExpenses = expenses?.filter(e => {
+    const matchesSearch = e.description.toLowerCase().includes(search.toLowerCase()) ||
+      e.category.toLowerCase().includes(search.toLowerCase());
+    
+    const expenseDate = new Date(e.date);
+    const matchesDateFrom = !dateFrom || expenseDate >= new Date(dateFrom);
+    const matchesDateTo = !dateTo || expenseDate <= new Date(dateTo);
+    
+    return matchesSearch && matchesDateFrom && matchesDateTo;
+  });
+
+  const downloadReport = () => {
+    if (!filteredExpenses || filteredExpenses.length === 0) {
+      toast({
+        title: "لا توجد مصروفات",
+        description: "لا توجد مصروفات لتصديرها في الفترة المحددة",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const doc = new jsPDF();
+    doc.setFont("helvetica");
+    
+    doc.setFontSize(20);
+    doc.text("Expenses Report", 105, 20, { align: "center" });
+    
+    doc.setFontSize(12);
+    const dateRangeText = dateFrom && dateTo 
+      ? `From: ${dateFrom} - To: ${dateTo}`
+      : dateFrom 
+        ? `From: ${dateFrom}` 
+        : dateTo 
+          ? `To: ${dateTo}` 
+          : "All Dates";
+    doc.text(dateRangeText, 105, 30, { align: "center" });
+    
+    const totalAmount = filteredExpenses.reduce((sum, exp) => sum + parseFloat(exp.amount || "0"), 0);
+    doc.setFontSize(11);
+    doc.text(`Total Expenses: ${filteredExpenses.length}`, 20, 45);
+    doc.text(`Total Amount: ${totalAmount.toFixed(2)} SAR`, 20, 52);
+    
+    let y = 70;
+    doc.setFillColor(240, 240, 240);
+    doc.rect(15, y - 5, 180, 8, "F");
+    doc.setFontSize(10);
+    doc.text("Description", 20, y);
+    doc.text("Category", 80, y);
+    doc.text("Date", 120, y);
+    doc.text("Amount", 160, y);
+    
+    y += 10;
+    filteredExpenses.forEach((exp) => {
+      if (y > 270) {
+        doc.addPage();
+        y = 20;
+      }
+      doc.text((exp.description || "-").substring(0, 25), 20, y);
+      doc.text((exp.category || "-").substring(0, 15), 80, y);
+      doc.text(format(new Date(exp.date), "yyyy-MM-dd"), 120, y);
+      doc.text(`${parseFloat(exp.amount || "0").toFixed(2)}`, 160, y);
+      y += 7;
+    });
+    
+    doc.save(`expenses-report-${format(new Date(), "yyyy-MM-dd")}.pdf`);
+    toast({
+      title: "تم تحميل التقرير",
+      description: `تم تصدير ${filteredExpenses.length} مصروف`,
+    });
+  };
 
   return (
     <div className="space-y-6" dir="rtl">
@@ -156,6 +225,49 @@ export default function Expenses() {
             </Form>
           </DialogContent>
         </Dialog>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-4 mb-4">
+        <div className="relative max-w-xs">
+          <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="بحث..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pr-9"
+            data-testid="input-search-expense"
+          />
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-muted-foreground">من:</span>
+          <Input
+            type="date"
+            value={dateFrom}
+            onChange={(e) => setDateFrom(e.target.value)}
+            className="w-40"
+            data-testid="input-date-from"
+          />
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-muted-foreground">إلى:</span>
+          <Input
+            type="date"
+            value={dateTo}
+            onChange={(e) => setDateTo(e.target.value)}
+            className="w-40"
+            data-testid="input-date-to"
+          />
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={downloadReport}
+          className="gap-2"
+          data-testid="button-download-report"
+        >
+          <FileDown className="h-4 w-4" />
+          تحميل التقرير
+        </Button>
       </div>
 
       <div className="bg-card rounded-2xl border border-border/50 shadow-sm overflow-hidden">
