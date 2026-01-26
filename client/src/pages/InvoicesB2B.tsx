@@ -57,6 +57,9 @@ export default function InvoicesB2B() {
   const { data: companies } = useCompanies();
   const { data: products } = useProducts();
   const [search, setSearch] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isPartialPaymentOpen, setIsPartialPaymentOpen] = useState(false);
   const [partialAmount, setPartialAmount] = useState("");
@@ -124,11 +127,22 @@ export default function InvoicesB2B() {
     });
   };
 
-  const filteredInvoices = invoices?.filter(inv => 
-    inv.invoiceNumber.toLowerCase().includes(search.toLowerCase()) ||
-    (inv.company?.name || "").toLowerCase().includes(search.toLowerCase()) ||
-    (inv.buyerName || "").toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredInvoices = invoices?.filter(inv => {
+    // Text search
+    const matchesSearch = inv.invoiceNumber.toLowerCase().includes(search.toLowerCase()) ||
+      (inv.company?.name || "").toLowerCase().includes(search.toLowerCase()) ||
+      (inv.buyerName || "").toLowerCase().includes(search.toLowerCase());
+    
+    // Date range filter
+    const invoiceDate = new Date(inv.date);
+    const matchesDateFrom = !dateFrom || invoiceDate >= new Date(dateFrom);
+    const matchesDateTo = !dateTo || invoiceDate <= new Date(dateTo);
+    
+    // Status filter
+    const matchesStatus = !statusFilter || inv.status === statusFilter;
+    
+    return matchesSearch && matchesDateFrom && matchesDateTo && matchesStatus;
+  });
 
   const getStatusLabel = (status: string) => {
     switch (status) {
@@ -409,7 +423,7 @@ export default function InvoicesB2B() {
                         <FormItem>
                           <FormLabel>اسم البائع</FormLabel>
                           <FormControl>
-                            <Input placeholder="اسم المنشأة" {...field} data-testid="input-seller-name" />
+                            <Input placeholder="اسم المنشأة" {...field} value={field.value || ""} data-testid="input-seller-name" />
                           </FormControl>
                         </FormItem>
                       )}
@@ -421,7 +435,7 @@ export default function InvoicesB2B() {
                         <FormItem>
                           <FormLabel>الرقم الضريبي للبائع</FormLabel>
                           <FormControl>
-                            <Input placeholder="3xxxxxxxxxx00003" {...field} data-testid="input-seller-vat" />
+                            <Input placeholder="3xxxxxxxxxx00003" {...field} value={field.value || ""} data-testid="input-seller-vat" />
                           </FormControl>
                         </FormItem>
                       )}
@@ -433,7 +447,7 @@ export default function InvoicesB2B() {
                         <FormItem>
                           <FormLabel>عنوان البائع</FormLabel>
                           <FormControl>
-                            <Input placeholder="العنوان" {...field} data-testid="input-seller-address" />
+                            <Input placeholder="العنوان" {...field} value={field.value || ""} data-testid="input-seller-address" />
                           </FormControl>
                         </FormItem>
                       )}
@@ -481,7 +495,7 @@ export default function InvoicesB2B() {
                         <FormItem>
                           <FormLabel>اسم المشتري</FormLabel>
                           <FormControl>
-                            <Input placeholder="اسم الشركة" {...field} data-testid="input-buyer-name" />
+                            <Input placeholder="اسم الشركة" {...field} value={field.value || ""} data-testid="input-buyer-name" />
                           </FormControl>
                         </FormItem>
                       )}
@@ -493,7 +507,7 @@ export default function InvoicesB2B() {
                         <FormItem>
                           <FormLabel>الرقم الضريبي للمشتري</FormLabel>
                           <FormControl>
-                            <Input placeholder="3xxxxxxxxxx00003" {...field} data-testid="input-buyer-vat" />
+                            <Input placeholder="3xxxxxxxxxx00003" {...field} value={field.value || ""} data-testid="input-buyer-vat" />
                           </FormControl>
                         </FormItem>
                       )}
@@ -505,7 +519,7 @@ export default function InvoicesB2B() {
                         <FormItem>
                           <FormLabel>عنوان المشتري</FormLabel>
                           <FormControl>
-                            <Input placeholder="العنوان" {...field} data-testid="input-buyer-address" />
+                            <Input placeholder="العنوان" {...field} value={field.value || ""} data-testid="input-buyer-address" />
                           </FormControl>
                         </FormItem>
                       )}
@@ -622,7 +636,7 @@ export default function InvoicesB2B() {
                     <FormItem>
                       <FormLabel>ملاحظات</FormLabel>
                       <FormControl>
-                        <Textarea placeholder="ملاحظات إضافية..." {...field} data-testid="input-invoice-notes" />
+                        <Textarea placeholder="ملاحظات إضافية..." {...field} value={field.value || ""} data-testid="input-invoice-notes" />
                       </FormControl>
                     </FormItem>
                   )}
@@ -639,15 +653,76 @@ export default function InvoicesB2B() {
         </Dialog>
       </div>
 
-      <div className="relative max-w-sm">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input
-          placeholder="بحث..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="pr-9"
-          data-testid="input-search-invoice"
-        />
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="relative max-w-xs">
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="بحث..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pr-9"
+              data-testid="input-search-invoice"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground">من:</span>
+            <Input
+              type="date"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+              className="w-40"
+              data-testid="input-date-from"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground">إلى:</span>
+            <Input
+              type="date"
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+              className="w-40"
+              data-testid="input-date-to"
+            />
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant={statusFilter === null ? "default" : "outline"}
+            size="sm"
+            onClick={() => setStatusFilter(null)}
+            data-testid="button-filter-all"
+          >
+            الكل
+          </Button>
+          <Button
+            variant={statusFilter === "DRAFT" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setStatusFilter(statusFilter === "DRAFT" ? null : "DRAFT")}
+            className={statusFilter === "DRAFT" ? "bg-gray-500 hover:bg-gray-600" : "border-gray-400 text-gray-600"}
+            data-testid="button-filter-draft"
+          >
+            مسودة
+          </Button>
+          <Button
+            variant={statusFilter === "PARTIAL" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setStatusFilter(statusFilter === "PARTIAL" ? null : "PARTIAL")}
+            className={statusFilter === "PARTIAL" ? "bg-orange-500 hover:bg-orange-600" : "border-orange-400 text-orange-600"}
+            data-testid="button-filter-partial"
+          >
+            جزئي
+          </Button>
+          <Button
+            variant={statusFilter === "PAID" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setStatusFilter(statusFilter === "PAID" ? null : "PAID")}
+            className={statusFilter === "PAID" ? "bg-green-500 hover:bg-green-600" : "border-green-400 text-green-600"}
+            data-testid="button-filter-paid"
+          >
+            مدفوعة
+          </Button>
+        </div>
       </div>
 
       <div className="border rounded-lg overflow-hidden">
