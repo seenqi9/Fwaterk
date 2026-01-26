@@ -79,7 +79,7 @@ export default function InvoicesB2B() {
     })),
     defaultValues: {
       companyId: null as any,
-      invoiceNumber: `B2B-${Date.now().toString().slice(-6)}`,
+      invoiceNumber: `INV-${Date.now().toString().slice(-6)}`,
       date: new Date().toISOString().split('T')[0],
       dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
       invoiceType: "B2B",

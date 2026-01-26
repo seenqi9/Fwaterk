@@ -241,9 +241,7 @@ export async function registerRoutes(
       if (quote.invoiceType !== "QUOTE") return res.status(400).json({ message: "Only quotes can be converted" });
       
       // Create new invoice based on quote
-      const newInvoiceNumber = invoiceType === "B2C" 
-        ? `B2C-${Date.now().toString().slice(-6)}`
-        : `B2B-${Date.now().toString().slice(-6)}`;
+      const newInvoiceNumber = `INV-${Date.now().toString().slice(-6)}`;
       
       const invoiceData = {
         userId,

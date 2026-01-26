@@ -73,7 +73,7 @@ export default function InvoicesB2C() {
     resolver: zodResolver(invoiceFormSchema),
     defaultValues: {
       clientId: null as any,
-      invoiceNumber: `B2C-${Date.now().toString().slice(-6)}`,
+      invoiceNumber: `INV-${Date.now().toString().slice(-6)}`,
       date: new Date().toISOString().split('T')[0],
       dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
       invoiceType: "B2C",
