@@ -242,36 +242,28 @@ export default function UsersPage() {
                 )}
 
                 <div className="space-y-3">
-                  <FormLabel className="text-right block text-base font-semibold">الصلاحيات</FormLabel>
-                  <div className="rounded-lg border bg-card overflow-hidden divide-y">
-                    {permissionConfig.map((perm) => {
+                  <p className="text-right text-base font-semibold">الصلاحيات</p>
+                  <div className="rounded-lg border bg-card">
+                    {permissionConfig.map((perm, index) => {
                       const Icon = perm.icon;
                       return (
-                        <FormField
-                          key={perm.key}
-                          control={form.control}
-                          name={`permissions.${perm.key}` as any}
-                          render={({ field }) => (
-                            <FormItem className="flex items-center gap-3 p-3 m-0">
-                              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-                                <Icon className="h-4 w-4" />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <FormLabel className="font-medium cursor-pointer text-sm block">
-                                  {perm.label}
-                                </FormLabel>
-                                <p className="text-xs text-muted-foreground truncate">{perm.description}</p>
-                              </div>
-                              <FormControl>
-                                <Switch
-                                  checked={field.value}
-                                  onCheckedChange={field.onChange}
-                                  data-testid={`switch-permission-${perm.key}`}
-                                />
-                              </FormControl>
-                            </FormItem>
-                          )}
-                        />
+                        <div 
+                          key={perm.key} 
+                          className={`flex items-center gap-3 p-3 ${index > 0 ? 'border-t' : ''}`}
+                        >
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                            <Icon className="h-4 w-4" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium text-sm">{perm.label}</p>
+                            <p className="text-xs text-muted-foreground">{perm.description}</p>
+                          </div>
+                          <Switch
+                            checked={form.watch(`permissions.${perm.key}` as any)}
+                            onCheckedChange={(checked) => form.setValue(`permissions.${perm.key}` as any, checked)}
+                            data-testid={`switch-permission-${perm.key}`}
+                          />
+                        </div>
                       );
                     })}
                   </div>
