@@ -22,7 +22,7 @@ import {
 } from "recharts";
 import { format } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Link, useLocation } from "wouter";
@@ -248,6 +248,9 @@ export default function Dashboard() {
               <Clock className="w-5 h-5 text-orange-500" />
               فواتير الدفع الجزئي
             </DialogTitle>
+            <DialogDescription className="text-right">
+              قائمة الفواتير التي تم دفعها جزئياً
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 mt-4">
             {partialPaymentInvoices.length === 0 ? (
