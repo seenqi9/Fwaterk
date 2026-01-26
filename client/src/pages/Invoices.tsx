@@ -544,7 +544,6 @@ export default function Invoices() {
                 <span className="font-bold">{(() => {
                   const currentInv = invoices?.find(i => i.id === selectedInvoice?.id);
                   const val = currentInv?.totalAmount || selectedInvoice?.totalAmount || "0";
-                  console.log("Invoice in Dialog (Total):", val);
                   return parseFloat(val.toString()).toFixed(2);
                 })()} ر.س</span>
               </div>
@@ -554,7 +553,6 @@ export default function Invoices() {
                   {(() => {
                     const currentInv = invoices?.find(i => i.id === selectedInvoice?.id);
                     const val = currentInv?.paidAmount || selectedInvoice?.paidAmount || "0";
-                    console.log("Invoice in Dialog (Paid):", val);
                     return parseFloat(val.toString()).toFixed(2);
                   })()} ر.س
                 </span>
@@ -591,9 +589,9 @@ export default function Invoices() {
                 const newStatus = Number(newPaidAmount) >= Number(currentInvoice.totalAmount) ? 'PAID' : 'PARTIAL';
                 updateStatus.mutate({ 
                   id: currentInvoice.id, 
-                  status: newStatus,
+                  status: newStatus as "PAID" | "PARTIAL",
                   paidAmount: newPaidAmount
-                } as any, {
+                }, {
                   onSuccess: () => {
                     setIsPartialPaymentOpen(false);
                     setPartialAmount("");

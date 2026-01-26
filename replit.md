@@ -77,3 +77,14 @@ Preferred communication style: Simple, everyday language.
 - **Data Visualization**: recharts
 - **Date Handling**: date-fns
 - **Fonts**: Cairo (display), Inter (body) via Google Fonts
+
+## Recent Changes
+
+### January 2026
+- **Partial Payment Feature**: Fixed partial payment functionality to properly save and display paid amounts
+  - Updated API route schema to accept `paidAmount` parameter alongside `status`
+  - Frontend now displays previously paid amount and remaining balance in payment dialog
+  - Status automatically updates to PAID when full amount is paid, PARTIAL otherwise
+- **Invoice Status Values**: DRAFT, SENT, PAID, PARTIAL, OVERDUE, CANCELLED
+- **Role-Based Access Control**: Navigation menu filters based on user permissions (invoices, products, clients, expenses, users)
+- **Invoice Totals**: Server-side calculation of invoice totals during creation

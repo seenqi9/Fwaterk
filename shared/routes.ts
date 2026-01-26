@@ -136,7 +136,10 @@ export const api = {
     updateStatus: {
       method: 'PATCH' as const,
       path: '/api/invoices/:id/status',
-      input: z.object({ status: z.enum(["DRAFT", "SENT", "PAID", "OVERDUE", "CANCELLED"]) }),
+      input: z.object({ 
+        status: z.enum(["DRAFT", "SENT", "PAID", "PARTIAL", "OVERDUE", "CANCELLED"]),
+        paidAmount: z.string().optional()
+      }),
       responses: {
         200: z.custom<typeof invoices.$inferSelect>(),
         404: errorSchemas.notFound,

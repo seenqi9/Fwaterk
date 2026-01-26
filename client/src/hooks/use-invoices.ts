@@ -53,12 +53,16 @@ export function useCreateInvoice() {
 export function useUpdateInvoiceStatus() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, status }: { id: number; status: "DRAFT" | "SENT" | "PAID" | "OVERDUE" | "CANCELLED" }) => {
+    mutationFn: async ({ id, status, paidAmount }: { id: number; status: "DRAFT" | "SENT" | "PAID" | "PARTIAL" | "OVERDUE" | "CANCELLED"; paidAmount?: string }) => {
       const url = buildUrl(api.invoices.updateStatus.path, { id });
+      const body: { status: string; paidAmount?: string } = { status };
+      if (paidAmount !== undefined) {
+        body.paidAmount = paidAmount;
+      }
       const res = await fetch(url, {
         method: api.invoices.updateStatus.method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
+        body: JSON.stringify(body),
         credentials: "include",
       });
       if (!res.ok) throw new Error("Failed to update status");
