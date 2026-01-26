@@ -10,6 +10,7 @@ import Products from "@/pages/Products";
 import Invoices from "@/pages/Invoices";
 import Expenses from "@/pages/Expenses";
 import Reports from "@/pages/Reports";
+import TopSelling from "@/pages/TopSelling";
 import UsersPage from "@/pages/Users";
 import Settings from "@/pages/Settings";
 import { Layout } from "@/components/Layout";
@@ -21,6 +22,7 @@ function Router() {
         <Route path="/" component={Dashboard}/>
         <Route path="/clients" component={Clients}/>
         <Route path="/products" component={Products}/>
+        <Route path="/top-selling" component={TopSelling}/>
         <Route path="/invoices" component={Invoices}/>
         <Route path="/expenses" component={Expenses}/>
         <Route path="/reports" component={Reports}/>

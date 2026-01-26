@@ -13,7 +13,9 @@ import {
   UserCog,
   Boxes,
   Settings,
-  BarChart3
+  BarChart3,
+  Award,
+  ChevronDown
 } from "lucide-react";
 import { useState } from "react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -28,12 +30,24 @@ export function Layout({ children }: LayoutProps) {
   const [location] = useLocation();
   const { user, logout } = useAuth();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [productsExpanded, setProductsExpanded] = useState(
+    location === "/products" || location === "/top-selling"
+  );
 
   const navItems = [
     { href: "/", label: "لوحة التحكم", icon: LayoutDashboard, key: "dashboard" },
     { href: "/invoices", label: "الفواتير", icon: Receipt, key: "invoices" },
     { href: "/clients", label: "العملاء", icon: Users, key: "clients" },
-    { href: "/products", label: "المخزون والمنتجات", icon: Boxes, key: "products" },
+    { 
+      href: "/products", 
+      label: "المخزون والمنتجات", 
+      icon: Boxes, 
+      key: "products",
+      subItems: [
+        { href: "/products", label: "قائمة المنتجات", icon: Package },
+        { href: "/top-selling", label: "الأعلى مبيعًا", icon: Award },
+      ]
+    },
     { href: "/expenses", label: "المصروفات", icon: Wallet, key: "expenses" },
     { href: "/reports", label: "التقارير", icon: BarChart3, key: "reports" },
     { href: "/users", label: "المستخدمين", icon: UserCog, key: "users" },
@@ -63,7 +77,57 @@ export function Layout({ children }: LayoutProps) {
 
         <nav className="flex-1 py-6 px-3 space-y-1">
           {filteredNavItems.map((item) => {
+            const hasSubItems = 'subItems' in item && item.subItems;
             const isActive = location === item.href;
+            const isSubActive = hasSubItems && item.subItems?.some(sub => location === sub.href);
+            
+            if (hasSubItems) {
+              return (
+                <div key={item.href}>
+                  <button
+                    onClick={() => setProductsExpanded(!productsExpanded)}
+                    className={cn(
+                      "w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl transition-all duration-200 group",
+                      isSubActive
+                        ? "bg-primary/10 text-primary" 
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    )}
+                  >
+                    <div className="flex items-center gap-3">
+                      <item.icon className={cn("w-5 h-5 ml-3", isSubActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground")} />
+                      <span className="font-medium">{item.label}</span>
+                    </div>
+                    <ChevronDown className={cn(
+                      "w-4 h-4 transition-transform",
+                      productsExpanded ? "rotate-180" : ""
+                    )} />
+                  </button>
+                  {productsExpanded && (
+                    <div className="mr-4 mt-1 space-y-1 border-r-2 border-border pr-3">
+                      {item.subItems?.map((subItem) => {
+                        const isSubItemActive = location === subItem.href;
+                        return (
+                          <Link 
+                            key={subItem.href} 
+                            href={subItem.href}
+                            className={cn(
+                              "flex items-center gap-3 px-4 py-2 rounded-lg transition-all duration-200 group",
+                              isSubItemActive 
+                                ? "bg-primary text-primary-foreground shadow-md shadow-primary/25" 
+                                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                            )}
+                          >
+                            <subItem.icon className={cn("w-4 h-4", isSubItemActive ? "text-white" : "text-muted-foreground group-hover:text-foreground")} />
+                            <span className="text-sm font-medium">{subItem.label}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            }
+            
             return (
               <Link key={item.href} href={item.href} className={cn(
                 "flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group",
