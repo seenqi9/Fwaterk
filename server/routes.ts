@@ -401,6 +401,27 @@ export async function registerRoutes(
       
       // If shouldBeAdmin, create independent admin (no ownerId)
       // Otherwise, set ownerId to current user - this links the new user as employee
+      // Admins get users permission by default so they can add employees
+      const defaultPermissions = shouldBeAdmin ? {
+        invoices: true,
+        products: true,
+        clients: true,
+        companies: true,
+        expenses: true,
+        reports: true,
+        settings: true,
+        users: true  // Admins can add employees but not independent admins
+      } : {
+        invoices: true,
+        products: true,
+        clients: true,
+        companies: true,
+        expenses: true,
+        reports: true,
+        settings: false,
+        users: false
+      };
+      
       const user = await storage.createUser({
         username,
         password: hashedPassword,
@@ -408,13 +429,7 @@ export async function registerRoutes(
         lastName: lastName || null,
         email: email || null,
         ownerId: shouldBeAdmin ? null : currentUserId,
-        permissions: permissions || {
-          invoices: true,
-          products: true,
-          clients: true,
-          expenses: true,
-          users: false
-        }
+        permissions: permissions || defaultPermissions
       });
 
       const { password: _, ...userWithoutPassword } = user;
