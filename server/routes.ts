@@ -3,21 +3,16 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
-import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
+import { setupAuth, requireAuth } from "./auth";
 import { db } from "./db";
 import { eq } from "drizzle-orm";
 
-// Helper to get user ID from the Auth ID
+// Helper to get user ID from session
 function getUserId(req: any): string {
-  if (req.user && req.user.claims) {
-     return req.user.claims.sub;
+  if (req.user && req.user.id) {
+    return req.user.id;
   }
-  // For development without real auth (if needed), we could return a dummy UUID
-  // But strictly we should fail.
-  // throw new Error("User not authenticated");
-  
-  // Return a dummy UUID for seeding/testing if no auth (should be guarded by middleware)
-  return "00000000-0000-0000-0000-000000000000";
+  throw new Error("User not authenticated");
 }
 
 export async function registerRoutes(
@@ -25,20 +20,8 @@ export async function registerRoutes(
   app: Express
 ): Promise<Server> {
   
-  // Setup Auth
-  await setupAuth(app);
-  registerAuthRoutes(app);
-
-  // Helper for auth protection
-  const requireAuth = (req: any, res: any, next: any) => {
-    if (process.env.NODE_ENV === "development") {
-      return next();
-    }
-    if (req.isAuthenticated()) {
-      return next();
-    }
-    res.status(401).json({ message: "Unauthorized" });
-  };
+  // Setup custom username/password authentication
+  setupAuth(app);
 
   // --- Clients ---
   app.get(api.clients.list.path, requireAuth, async (req, res) => {

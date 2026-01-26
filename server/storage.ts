@@ -1,16 +1,24 @@
 import {
-  clients, products, invoices, invoiceItems, expenses, companies,
+  clients, products, invoices, invoiceItems, expenses, companies, users,
   type Client, type InsertClient,
   type Company, type InsertCompany,
   type Product, type InsertProduct,
   type Invoice, type InsertInvoice, type InvoiceWithClient,
   type InvoiceItem, type InsertInvoiceItem,
-  type Expense, type InsertExpense
+  type Expense, type InsertExpense,
+  type User, type UpsertUser
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, sql, and, gte, lte } from "drizzle-orm";
 
 export interface IStorage {
+  // Users
+  getUser(id: string): Promise<User | undefined>;
+  getUserByUsername(username: string): Promise<User | undefined>;
+  createUser(user: Omit<UpsertUser, "id">): Promise<User>;
+  getUsers(): Promise<User[]>;
+  updateUser(id: string, user: Partial<UpsertUser>): Promise<User | undefined>;
+  deleteUser(id: string): Promise<void>;
   // Clients
   getClients(userId: string): Promise<Client[]>;
   getClient(id: number): Promise<Client | undefined>;
@@ -65,6 +73,35 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
+  // Users
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user;
+  }
+
+  async createUser(user: Omit<UpsertUser, "id">): Promise<User> {
+    const [newUser] = await db.insert(users).values(user).returning();
+    return newUser;
+  }
+
+  async getUsers(): Promise<User[]> {
+    return await db.select().from(users);
+  }
+
+  async updateUser(id: string, update: Partial<UpsertUser>): Promise<User | undefined> {
+    const [updated] = await db.update(users).set(update).where(eq(users.id, id)).returning();
+    return updated;
+  }
+
+  async deleteUser(id: string): Promise<void> {
+    await db.delete(users).where(eq(users.id, id));
+  }
+
   // Clients
   async getClients(userId: string): Promise<Client[]> {
     return await db.select().from(clients).where(eq(clients.userId, userId));
