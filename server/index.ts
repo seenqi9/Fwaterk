@@ -64,15 +64,18 @@ app.use((req, res, next) => {
 async function seedAdminUser() {
   try {
     log("Starting admin user seed...");
-    const existingAdmin = await storage.getUserByUsername("admin");
+    const adminUsername = "saad96";
+    const adminPassword = "SnSn96@@";
+    
+    const existingAdmin = await storage.getUserByUsername(adminUsername);
     log(`Existing admin found: ${existingAdmin ? 'yes' : 'no'}`);
     
-    const hashedPassword = await hashPassword("admin123");
+    const hashedPassword = await hashPassword(adminPassword);
     log("Password hashed successfully");
     
     if (!existingAdmin) {
       const newAdmin = await storage.createUser({
-        username: "admin",
+        username: adminUsername,
         password: hashedPassword,
         permissions: ["invoices", "products", "clients", "expenses", "users"],
         ownerId: null,
