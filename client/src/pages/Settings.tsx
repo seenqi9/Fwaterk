@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -7,22 +7,40 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Settings as SettingsIcon, FileText, Calculator, Save } from "lucide-react";
+import { Settings as SettingsIcon, FileText, Calculator, Save, Upload, X, Palette } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+const colorPresets = [
+  { name: "أزرق", primary: "#3B82F6", secondary: "#60A5FA", accent: "#1D4ED8" },
+  { name: "أخضر", primary: "#10B981", secondary: "#34D399", accent: "#059669" },
+  { name: "بنفسجي", primary: "#8B5CF6", secondary: "#A78BFA", accent: "#7C3AED" },
+  { name: "أحمر", primary: "#EF4444", secondary: "#F87171", accent: "#DC2626" },
+  { name: "برتقالي", primary: "#F97316", secondary: "#FB923C", accent: "#EA580C" },
+  { name: "وردي", primary: "#EC4899", secondary: "#F472B6", accent: "#DB2777" },
+  { name: "رمادي", primary: "#6B7280", secondary: "#9CA3AF", accent: "#4B5563" },
+  { name: "ذهبي", primary: "#D97706", secondary: "#FBBF24", accent: "#B45309" },
+];
 
 export default function Settings() {
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
-  const [invoiceSettings, setInvoiceSettings] = useState({
-    companyName: "فواتيرك",
-    companyAddress: "المملكة العربية السعودية",
-    companyPhone: "",
-    companyEmail: "",
-    logoUrl: "",
-    invoicePrefix: "INV-",
-    invoiceNotes: "شكرًا لتعاملكم معنا!",
-    showLogo: true,
-    showQRCode: false,
+  const [invoiceSettings, setInvoiceSettings] = useState(() => {
+    const saved = localStorage.getItem('invoiceSettings');
+    return saved ? JSON.parse(saved) : {
+      companyName: "فواتيرك",
+      companyAddress: "المملكة العربية السعودية",
+      companyPhone: "",
+      companyEmail: "",
+      logoUrl: "",
+      invoicePrefix: "INV-",
+      invoiceNotes: "شكرًا لتعاملكم معنا!",
+      showLogo: true,
+      showQRCode: false,
+      primaryColor: "#3B82F6",
+      secondaryColor: "#60A5FA",
+      accentColor: "#1D4ED8",
+    };
   });
 
   const [taxSettings, setTaxSettings] = useState({
@@ -33,6 +51,41 @@ export default function Settings() {
     includeTaxInPrice: false,
     showTaxBreakdown: true,
   });
+
+  const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      if (file.size > 2 * 1024 * 1024) {
+        toast({ title: "خطأ", description: "حجم الملف يجب أن يكون أقل من 2 ميجابايت", variant: "destructive" });
+        return;
+      }
+      
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const base64 = e.target?.result as string;
+        setInvoiceSettings({ ...invoiceSettings, logoUrl: base64 });
+        toast({ title: "نجاح", description: "تم رفع الشعار بنجاح" });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleRemoveLogo = () => {
+    setInvoiceSettings({ ...invoiceSettings, logoUrl: "" });
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const applyColorPreset = (preset: typeof colorPresets[0]) => {
+    setInvoiceSettings({
+      ...invoiceSettings,
+      primaryColor: preset.primary,
+      secondaryColor: preset.secondary,
+      accentColor: preset.accent,
+    });
+    toast({ title: "نجاح", description: `تم تطبيق نظام الألوان "${preset.name}"` });
+  };
 
   const handleSaveInvoiceSettings = () => {
     localStorage.setItem('invoiceSettings', JSON.stringify(invoiceSettings));
@@ -142,6 +195,136 @@ export default function Settings() {
                   rows={2}
                   data-testid="input-invoice-notes"
                 />
+              </div>
+
+              <div className="space-y-4 border-t pt-4">
+                <h3 className="font-semibold text-right flex items-center gap-2">
+                  <Upload className="w-5 h-5" />
+                  الشعار
+                </h3>
+                <div className="flex flex-col items-center gap-4 p-6 border-2 border-dashed rounded-lg bg-muted/30">
+                  {invoiceSettings.logoUrl ? (
+                    <div className="relative">
+                      <img 
+                        src={invoiceSettings.logoUrl} 
+                        alt="شعار الشركة" 
+                        className="max-w-[200px] max-h-[100px] object-contain rounded-lg shadow-md"
+                      />
+                      <Button
+                        variant="destructive"
+                        size="icon"
+                        className="absolute -top-2 -left-2 h-6 w-6"
+                        onClick={handleRemoveLogo}
+                        data-testid="button-remove-logo"
+                      >
+                        <X className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="text-center">
+                      <Upload className="w-12 h-12 mx-auto text-muted-foreground mb-2" />
+                      <p className="text-sm text-muted-foreground">اضغط لرفع الشعار</p>
+                      <p className="text-xs text-muted-foreground">PNG, JPG - أقل من 2 ميجابايت</p>
+                    </div>
+                  )}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/jpg"
+                    onChange={handleLogoUpload}
+                    className="hidden"
+                    id="logo-upload"
+                    data-testid="input-logo-upload"
+                  />
+                  <Button
+                    variant="outline"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="flex items-center gap-2"
+                    data-testid="button-upload-logo"
+                  >
+                    <Upload className="w-4 h-4" />
+                    {invoiceSettings.logoUrl ? "تغيير الشعار" : "رفع الشعار"}
+                  </Button>
+                </div>
+              </div>
+
+              <div className="space-y-4 border-t pt-4">
+                <h3 className="font-semibold text-right flex items-center gap-2">
+                  <Palette className="w-5 h-5" />
+                  ألوان الفاتورة
+                </h3>
+                <div className="grid grid-cols-4 md:grid-cols-8 gap-3">
+                  {colorPresets.map((preset) => (
+                    <button
+                      key={preset.name}
+                      onClick={() => applyColorPreset(preset)}
+                      className="flex flex-col items-center gap-1 p-2 rounded-lg border hover:bg-muted transition-colors"
+                      data-testid={`color-preset-${preset.name}`}
+                    >
+                      <div 
+                        className="w-8 h-8 rounded-full shadow-md border-2 border-white"
+                        style={{ backgroundColor: preset.primary }}
+                      />
+                      <span className="text-xs">{preset.name}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                  <div className="space-y-2">
+                    <Label className="text-right block text-sm">اللون الرئيسي</Label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={invoiceSettings.primaryColor || "#3B82F6"}
+                        onChange={(e) => setInvoiceSettings({ ...invoiceSettings, primaryColor: e.target.value })}
+                        className="w-10 h-10 rounded cursor-pointer border-0"
+                        data-testid="input-primary-color"
+                      />
+                      <Input
+                        value={invoiceSettings.primaryColor || "#3B82F6"}
+                        onChange={(e) => setInvoiceSettings({ ...invoiceSettings, primaryColor: e.target.value })}
+                        className="flex-1 text-left font-mono text-sm"
+                        dir="ltr"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-right block text-sm">اللون الثانوي</Label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={invoiceSettings.secondaryColor || "#60A5FA"}
+                        onChange={(e) => setInvoiceSettings({ ...invoiceSettings, secondaryColor: e.target.value })}
+                        className="w-10 h-10 rounded cursor-pointer border-0"
+                        data-testid="input-secondary-color"
+                      />
+                      <Input
+                        value={invoiceSettings.secondaryColor || "#60A5FA"}
+                        onChange={(e) => setInvoiceSettings({ ...invoiceSettings, secondaryColor: e.target.value })}
+                        className="flex-1 text-left font-mono text-sm"
+                        dir="ltr"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-right block text-sm">لون التمييز</Label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={invoiceSettings.accentColor || "#1D4ED8"}
+                        onChange={(e) => setInvoiceSettings({ ...invoiceSettings, accentColor: e.target.value })}
+                        className="w-10 h-10 rounded cursor-pointer border-0"
+                        data-testid="input-accent-color"
+                      />
+                      <Input
+                        value={invoiceSettings.accentColor || "#1D4ED8"}
+                        onChange={(e) => setInvoiceSettings({ ...invoiceSettings, accentColor: e.target.value })}
+                        className="flex-1 text-left font-mono text-sm"
+                        dir="ltr"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
 
               <div className="space-y-4 border-t pt-4">
