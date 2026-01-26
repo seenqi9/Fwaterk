@@ -32,8 +32,9 @@ export interface IStorage {
   deleteProduct(id: number): Promise<void>;
 
   // Invoices
-  getInvoices(userId: string): Promise<(Invoice & { client: Client })[]>;
-  getInvoice(id: number): Promise<(Invoice & { client: Client, items: InvoiceItem[] }) | undefined>;
+  getInvoices(userId: string): Promise<(Invoice & { client: Client | null; company: Company | null })[]>;
+  getInvoicesByType(userId: string, invoiceType: string): Promise<(Invoice & { client: Client | null; company: Company | null })[]>;
+  getInvoice(id: number): Promise<(Invoice & { client: Client | null; company: Company | null; items: InvoiceItem[] }) | undefined>;
   createInvoice(
     invoice: InsertInvoice & { userId: string },
     items: Omit<InsertInvoiceItem, "invoiceId">[]
@@ -131,22 +132,36 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Invoices
-  async getInvoices(userId: string): Promise<(Invoice & { client: Client })[]> {
+  async getInvoices(userId: string): Promise<(Invoice & { client: Client | null; company: Company | null })[]> {
     const result = await db.query.invoices.findMany({
       where: eq(invoices.userId, userId),
       with: {
-        client: true
+        client: true,
+        company: true
       },
       orderBy: [desc(invoices.date)]
     });
     return result;
   }
 
-  async getInvoice(id: number): Promise<(Invoice & { client: Client, items: InvoiceItem[] }) | undefined> {
+  async getInvoicesByType(userId: string, invoiceType: string): Promise<(Invoice & { client: Client | null; company: Company | null })[]> {
+    const result = await db.query.invoices.findMany({
+      where: and(eq(invoices.userId, userId), eq(invoices.invoiceType, invoiceType as any)),
+      with: {
+        client: true,
+        company: true
+      },
+      orderBy: [desc(invoices.date)]
+    });
+    return result;
+  }
+
+  async getInvoice(id: number): Promise<(Invoice & { client: Client | null; company: Company | null; items: InvoiceItem[] }) | undefined> {
     const result = await db.query.invoices.findFirst({
       where: eq(invoices.id, id),
       with: {
         client: true,
+        company: true,
         items: true
       }
     });
@@ -158,16 +173,23 @@ export class DatabaseStorage implements IStorage {
     itemsData: Omit<InsertInvoiceItem, "invoiceId">[]
   ): Promise<Invoice> {
     return await db.transaction(async (tx) => {
-      // Calculate total amount from items
-      const totalAmount = itemsData.reduce((sum, item) => {
+      // Calculate subtotal from items
+      const subtotal = itemsData.reduce((sum, item) => {
         const price = Number(item.price) || 0;
         const quantity = item.quantity || 0;
         return sum + (price * quantity);
-      }, 0).toString();
+      }, 0);
+
+      // Calculate VAT (15% default for Saudi Arabia)
+      const vatRate = Number(invoiceData.vatRate) || 15;
+      const vatAmount = subtotal * (vatRate / 100);
+      const totalAmount = subtotal + vatAmount;
 
       const [invoice] = await tx.insert(invoices).values({
         ...invoiceData,
-        totalAmount
+        subtotal: subtotal.toString(),
+        vatAmount: vatAmount.toString(),
+        totalAmount: totalAmount.toString()
       }).returning();
 
       if (itemsData.length > 0) {

@@ -1,0 +1,743 @@
+import { useInvoices, useUpdateInvoiceStatus, useCreateInvoice } from "@/hooks/use-invoices";
+import { useCompanies } from "@/hooks/use-companies";
+import { useProducts } from "@/hooks/use-products";
+import { useState, useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from "@/components/ui/table";
+import { Plus, Search, FileText, Download, MoreHorizontal, CheckCircle, Clock, Building2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { format } from "date-fns";
+import { Skeleton } from "@/components/ui/skeleton";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuTrigger 
+} from "@/components/ui/dropdown-menu";
+import { 
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { useForm, useFieldArray } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { insertInvoiceSchema } from "@shared/schema";
+import { useToast } from "@/hooks/use-toast";
+import { z } from "zod";
+import jsPDF from "jspdf";
+import html2canvas from "html2canvas";
+
+const invoiceFormSchema = insertInvoiceSchema.extend({
+  items: z.array(z.object({
+    productId: z.number().nullable(),
+    description: z.string().min(1, "الوصف مطلوب"),
+    quantity: z.number().min(1, "الكمية يجب أن تكون 1 على الأقل"),
+    price: z.string().min(1, "السعر مطلوب"),
+  }))
+});
+
+type InvoiceFormValues = z.infer<typeof invoiceFormSchema>;
+
+export default function InvoicesB2B() {
+  const { data: invoices, isLoading } = useInvoices("B2B");
+  const { data: companies } = useCompanies();
+  const { data: products } = useProducts();
+  const [search, setSearch] = useState("");
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isPartialPaymentOpen, setIsPartialPaymentOpen] = useState(false);
+  const [partialAmount, setPartialAmount] = useState("");
+  const [selectedInvoice, setSelectedInvoice] = useState<any>(null);
+  const printRef = useRef<HTMLDivElement>(null);
+  const updateStatus = useUpdateInvoiceStatus();
+  const createInvoice = useCreateInvoice();
+  const { toast } = useToast();
+
+  const form = useForm<InvoiceFormValues>({
+    resolver: zodResolver(invoiceFormSchema.extend({
+      sellerName: z.string().min(1, "اسم البائع مطلوب"),
+      sellerVatNumber: z.string().min(1, "الرقم الضريبي للبائع مطلوب"),
+      buyerName: z.string().min(1, "اسم المشتري مطلوب"),
+      buyerVatNumber: z.string().min(1, "الرقم الضريبي للمشتري مطلوب"),
+    })),
+    defaultValues: {
+      companyId: null as any,
+      invoiceNumber: `B2B-${Date.now().toString().slice(-6)}`,
+      date: new Date().toISOString().split('T')[0],
+      dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      invoiceType: "B2B",
+      vatRate: "15",
+      sellerName: "",
+      sellerVatNumber: "",
+      sellerAddress: "",
+      buyerName: "",
+      buyerVatNumber: "",
+      buyerAddress: "",
+      notes: "",
+      items: [{ productId: null, description: "", quantity: 1, price: "0" }]
+    },
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "items"
+  });
+
+  const selectedCompanyId = form.watch("companyId");
+
+  const onCompanySelect = (companyId: number) => {
+    const company = companies?.find(c => c.id === companyId);
+    if (company) {
+      form.setValue("buyerName", company.name);
+      form.setValue("buyerVatNumber", company.taxNumber || "");
+      form.setValue("buyerAddress", company.address || "");
+    }
+  };
+
+  const onSubmit = (data: InvoiceFormValues) => {
+    createInvoice.mutate({ ...data, invoiceType: "B2B" }, {
+      onSuccess: () => {
+        toast({ title: "نجاح", description: "تم إنشاء الفاتورة بنجاح" });
+        setIsDialogOpen(false);
+        form.reset();
+      },
+      onError: () => {
+        toast({ 
+          title: "خطأ", 
+          description: "حدث خطأ أثناء حفظ الفاتورة",
+          variant: "destructive" 
+        });
+      }
+    });
+  };
+
+  const filteredInvoices = invoices?.filter(inv => 
+    inv.invoiceNumber.toLowerCase().includes(search.toLowerCase()) ||
+    (inv.company?.name || "").toLowerCase().includes(search.toLowerCase()) ||
+    (inv.buyerName || "").toLowerCase().includes(search.toLowerCase())
+  );
+
+  const getStatusLabel = (status: string) => {
+    switch (status) {
+      case 'PAID': return 'مدفوعة';
+      case 'PARTIAL': return 'مدفوع جزئيا';
+      case 'SENT': return 'مرسلة';
+      case 'OVERDUE': return 'متأخرة';
+      case 'DRAFT': return 'مسودة';
+      case 'CANCELLED': return 'ملغاة';
+      default: return status;
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'PAID': return 'bg-green-100 text-green-700 border-green-200';
+      case 'PARTIAL': return 'bg-yellow-100 text-yellow-700 border-yellow-200';
+      case 'SENT': return 'bg-blue-100 text-blue-700 border-blue-200';
+      case 'OVERDUE': return 'bg-red-100 text-red-700 border-red-200';
+      default: return 'bg-gray-100 text-gray-700 border-gray-200';
+    }
+  };
+
+  const handlePayment = (invoice: any) => {
+    setSelectedInvoice(invoice);
+    const remaining = parseFloat(invoice.totalAmount) - parseFloat(invoice.paidAmount || "0");
+    setPartialAmount(remaining.toString());
+    setIsPartialPaymentOpen(true);
+  };
+
+  const submitPayment = () => {
+    if (!selectedInvoice) return;
+    
+    const newPaidAmount = parseFloat(selectedInvoice.paidAmount || "0") + parseFloat(partialAmount);
+    const totalAmount = parseFloat(selectedInvoice.totalAmount);
+    const status = newPaidAmount >= totalAmount ? "PAID" : "PARTIAL";
+    
+    updateStatus.mutate(
+      { id: selectedInvoice.id, status, paidAmount: newPaidAmount.toString() },
+      {
+        onSuccess: () => {
+          toast({ title: "نجاح", description: "تم تسجيل الدفع بنجاح" });
+          setIsPartialPaymentOpen(false);
+          setSelectedInvoice(null);
+        }
+      }
+    );
+  };
+
+  const downloadPDF = async (invoice: any) => {
+    if (!printRef.current) return;
+    
+    try {
+      const res = await fetch(`/api/invoices/${invoice.id}`, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch invoice details");
+      const fullInvoice = await res.json();
+      setSelectedInvoice(fullInvoice);
+      await new Promise(resolve => setTimeout(resolve, 300));
+      
+      const canvas = await html2canvas(printRef.current, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: '#ffffff'
+      });
+      
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const imgProps = pdf.getImageProperties(imgData);
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+      
+      const blob = pdf.output('blob');
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = `invoice-${fullInvoice?.invoiceNumber || 'document'}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(blobUrl);
+      
+      toast({ title: "نجاح", description: "تم تحميل الفاتورة بنجاح" });
+    } catch (error) {
+      console.error('PDF generation error:', error);
+      toast({ title: "خطأ", description: "فشل في تحميل الفاتورة", variant: "destructive" });
+    }
+  };
+
+  return (
+    <div className="space-y-6" dir="rtl">
+      <div className="fixed left-[-9999px] top-0">
+        <div ref={printRef} className="p-8 text-right bg-white text-black w-[210mm] min-h-[297mm]" dir="rtl" style={{ fontFamily: 'Cairo, sans-serif' }}>
+          <div className="flex justify-between items-start mb-6">
+            <div>
+              <h1 className="text-3xl font-bold text-primary mb-2">فاتورة ضريبية</h1>
+              <p className="text-lg">Tax Invoice</p>
+              <p className="text-lg mt-2">رقم الفاتورة: {selectedInvoice?.invoiceNumber}</p>
+            </div>
+            <div className="text-left">
+              <h2 className="text-2xl font-bold">{selectedInvoice?.sellerName || "فواتيرك"}</h2>
+              <p className="text-sm">الرقم الضريبي: {selectedInvoice?.sellerVatNumber || "xxxxxxxxxx"}</p>
+              <p className="text-sm">{selectedInvoice?.sellerAddress || "المملكة العربية السعودية"}</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-6 border-t border-b py-4 mb-6">
+            <div className="border-l pl-4">
+              <h3 className="font-bold mb-2">بيانات البائع (Seller):</h3>
+              <p><strong>الاسم:</strong> {selectedInvoice?.sellerName || "فواتيرك"}</p>
+              <p><strong>الرقم الضريبي:</strong> {selectedInvoice?.sellerVatNumber || "-"}</p>
+              <p><strong>العنوان:</strong> {selectedInvoice?.sellerAddress || "-"}</p>
+            </div>
+            <div>
+              <h3 className="font-bold mb-2">بيانات المشتري (Buyer):</h3>
+              <p><strong>الاسم:</strong> {selectedInvoice?.buyerName || selectedInvoice?.company?.name || "-"}</p>
+              <p><strong>الرقم الضريبي:</strong> {selectedInvoice?.buyerVatNumber || selectedInvoice?.company?.taxNumber || "-"}</p>
+              <p><strong>العنوان:</strong> {selectedInvoice?.buyerAddress || selectedInvoice?.company?.address || "-"}</p>
+            </div>
+          </div>
+
+          <div className="mb-4">
+            <p><strong>تاريخ الفاتورة:</strong> {selectedInvoice?.date}</p>
+            <p><strong>تاريخ الاستحقاق:</strong> {selectedInvoice?.dueDate}</p>
+          </div>
+
+          <table className="w-full border-collapse mb-6">
+            <thead>
+              <tr className="bg-gray-100">
+                <th className="border p-2 text-right text-sm">#</th>
+                <th className="border p-2 text-right text-sm">الوصف / Description</th>
+                <th className="border p-2 text-center text-sm">الكمية</th>
+                <th className="border p-2 text-center text-sm">سعر الوحدة</th>
+                <th className="border p-2 text-center text-sm">الإجمالي</th>
+              </tr>
+            </thead>
+            <tbody>
+              {selectedInvoice?.items?.map((item: any, i: number) => (
+                <tr key={i}>
+                  <td className="border p-2 text-sm text-center">{i + 1}</td>
+                  <td className="border p-2 text-sm">{item.description}</td>
+                  <td className="border p-2 text-center text-sm">{item.quantity}</td>
+                  <td className="border p-2 text-center text-sm">{parseFloat(item.price).toFixed(2)} ر.س</td>
+                  <td className="border p-2 text-center text-sm">{(item.quantity * parseFloat(item.price)).toFixed(2)} ر.س</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div className="flex justify-end">
+            <div className="w-1/2 border p-4">
+              <div className="flex justify-between mb-2">
+                <span>المجموع الفرعي (Subtotal):</span>
+                <span>{parseFloat(selectedInvoice?.subtotal || "0").toFixed(2)} ر.س</span>
+              </div>
+              <div className="flex justify-between mb-2">
+                <span>ضريبة القيمة المضافة ({selectedInvoice?.vatRate || 15}%) (VAT):</span>
+                <span>{parseFloat(selectedInvoice?.vatAmount || "0").toFixed(2)} ر.س</span>
+              </div>
+              <div className="flex justify-between font-bold text-lg border-t pt-2">
+                <span>الإجمالي (Total):</span>
+                <span>{parseFloat(selectedInvoice?.totalAmount || "0").toFixed(2)} ر.س</span>
+              </div>
+            </div>
+          </div>
+
+          {selectedInvoice?.notes && (
+            <div className="mt-6 p-4 bg-gray-50 rounded">
+              <h4 className="font-bold mb-2">ملاحظات:</h4>
+              <p>{selectedInvoice.notes}</p>
+            </div>
+          )}
+
+          <div className="mt-8 pt-4 border-t text-center text-xs text-gray-500">
+            <p>هذه فاتورة ضريبية صادرة وفقاً لمتطلبات هيئة الزكاة والضريبة والجمارك (ZATCA)</p>
+            <p>This is a tax invoice issued in accordance with ZATCA requirements</p>
+          </div>
+        </div>
+      </div>
+
+      <Dialog open={isPartialPaymentOpen} onOpenChange={setIsPartialPaymentOpen}>
+        <DialogContent dir="rtl">
+          <DialogHeader>
+            <DialogTitle>تسجيل دفعة</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p>إجمالي الفاتورة: {parseFloat(selectedInvoice?.totalAmount || "0").toFixed(2)} ر.س</p>
+            <p>المدفوع سابقاً: {parseFloat(selectedInvoice?.paidAmount || "0").toFixed(2)} ر.س</p>
+            <p>المتبقي: {(parseFloat(selectedInvoice?.totalAmount || "0") - parseFloat(selectedInvoice?.paidAmount || "0")).toFixed(2)} ر.س</p>
+            <Input
+              type="number"
+              step="0.01"
+              value={partialAmount}
+              onChange={(e) => setPartialAmount(e.target.value)}
+              placeholder="المبلغ"
+              data-testid="input-payment-amount"
+            />
+          </div>
+          <DialogFooter>
+            <Button onClick={submitPayment} disabled={updateStatus.isPending} data-testid="button-confirm-payment">
+              {updateStatus.isPending ? "جاري الحفظ..." : "تأكيد الدفع"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold">فواتير الشركات</h1>
+          <p className="text-muted-foreground">فواتير للشركات والمؤسسات - متوافقة مع زاتكا</p>
+        </div>
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogTrigger asChild>
+            <Button data-testid="button-add-b2b-invoice">
+              <Plus className="w-4 h-4 ml-2" />
+              فاتورة جديدة
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto" dir="rtl">
+            <DialogHeader>
+              <DialogTitle>إنشاء فاتورة ضريبية (B2B)</DialogTitle>
+            </DialogHeader>
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <div className="grid grid-cols-3 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="invoiceNumber"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>رقم الفاتورة</FormLabel>
+                        <FormControl>
+                          <Input {...field} data-testid="input-invoice-number" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="date"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>التاريخ</FormLabel>
+                        <FormControl>
+                          <Input type="date" {...field} data-testid="input-invoice-date" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="dueDate"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>تاريخ الاستحقاق</FormLabel>
+                        <FormControl>
+                          <Input type="date" {...field} data-testid="input-invoice-due-date" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-6">
+                  <div className="space-y-4 p-4 border rounded-lg">
+                    <h3 className="font-bold flex items-center gap-2">
+                      <Building2 className="w-4 h-4" />
+                      بيانات البائع
+                    </h3>
+                    <FormField
+                      control={form.control}
+                      name="sellerName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>اسم البائع</FormLabel>
+                          <FormControl>
+                            <Input placeholder="اسم المنشأة" {...field} data-testid="input-seller-name" />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="sellerVatNumber"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>الرقم الضريبي للبائع</FormLabel>
+                          <FormControl>
+                            <Input placeholder="3xxxxxxxxxx00003" {...field} data-testid="input-seller-vat" />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="sellerAddress"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>عنوان البائع</FormLabel>
+                          <FormControl>
+                            <Input placeholder="العنوان" {...field} data-testid="input-seller-address" />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="space-y-4 p-4 border rounded-lg">
+                    <h3 className="font-bold flex items-center gap-2">
+                      <Building2 className="w-4 h-4" />
+                      بيانات المشتري
+                    </h3>
+                    <FormField
+                      control={form.control}
+                      name="companyId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>اختر شركة</FormLabel>
+                          <Select 
+                            onValueChange={(value) => {
+                              const id = parseInt(value);
+                              field.onChange(id);
+                              onCompanySelect(id);
+                            }}
+                          >
+                            <FormControl>
+                              <SelectTrigger data-testid="select-invoice-company">
+                                <SelectValue placeholder="اختر من الشركات المسجلة" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {companies?.map(company => (
+                                <SelectItem key={company.id} value={company.id.toString()}>
+                                  {company.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="buyerName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>اسم المشتري</FormLabel>
+                          <FormControl>
+                            <Input placeholder="اسم الشركة" {...field} data-testid="input-buyer-name" />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="buyerVatNumber"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>الرقم الضريبي للمشتري</FormLabel>
+                          <FormControl>
+                            <Input placeholder="3xxxxxxxxxx00003" {...field} data-testid="input-buyer-vat" />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="buyerAddress"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>عنوان المشتري</FormLabel>
+                          <FormControl>
+                            <Input placeholder="العنوان" {...field} data-testid="input-buyer-address" />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <h3 className="font-bold">بنود الفاتورة</h3>
+                    <Button type="button" variant="outline" size="sm" onClick={() => append({ productId: null, description: "", quantity: 1, price: "0" })}>
+                      <Plus className="w-4 h-4 ml-1" />
+                      إضافة بند
+                    </Button>
+                  </div>
+                  {fields.map((field, index) => (
+                    <div key={field.id} className="grid grid-cols-12 gap-2 items-end">
+                      <div className="col-span-4">
+                        <FormField
+                          control={form.control}
+                          name={`items.${index}.productId`}
+                          render={({ field: productField }) => (
+                            <FormItem>
+                              <FormLabel className={index > 0 ? "sr-only" : ""}>المنتج</FormLabel>
+                              <Select 
+                                onValueChange={(value) => {
+                                  if (value === "custom") {
+                                    productField.onChange(null);
+                                  } else {
+                                    const product = products?.find(p => p.id === parseInt(value));
+                                    if (product) {
+                                      productField.onChange(product.id);
+                                      form.setValue(`items.${index}.description`, product.name);
+                                      form.setValue(`items.${index}.price`, product.price);
+                                    }
+                                  }
+                                }}
+                              >
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="اختر منتج" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  <SelectItem value="custom">بند مخصص</SelectItem>
+                                  {products?.map(product => (
+                                    <SelectItem key={product.id} value={product.id.toString()}>
+                                      {product.name}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                      <div className="col-span-3">
+                        <FormField
+                          control={form.control}
+                          name={`items.${index}.description`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className={index > 0 ? "sr-only" : ""}>الوصف</FormLabel>
+                              <FormControl>
+                                <Input placeholder="الوصف" {...field} />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                      <div className="col-span-2">
+                        <FormField
+                          control={form.control}
+                          name={`items.${index}.quantity`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className={index > 0 ? "sr-only" : ""}>الكمية</FormLabel>
+                              <FormControl>
+                                <Input type="number" min={1} {...field} onChange={e => field.onChange(parseInt(e.target.value) || 1)} />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                      <div className="col-span-2">
+                        <FormField
+                          control={form.control}
+                          name={`items.${index}.price`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className={index > 0 ? "sr-only" : ""}>السعر</FormLabel>
+                              <FormControl>
+                                <Input type="number" step="0.01" placeholder="0.00" {...field} />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                      <div className="col-span-1">
+                        {fields.length > 1 && (
+                          <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
+                            ×
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <FormField
+                  control={form.control}
+                  name="notes"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>ملاحظات</FormLabel>
+                      <FormControl>
+                        <Textarea placeholder="ملاحظات إضافية..." {...field} data-testid="input-invoice-notes" />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+
+                <DialogFooter>
+                  <Button type="submit" disabled={createInvoice.isPending} data-testid="button-save-invoice">
+                    {createInvoice.isPending ? "جاري الحفظ..." : "حفظ الفاتورة"}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <div className="relative max-w-sm">
+        <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input
+          placeholder="بحث..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="pr-9"
+          data-testid="input-search-invoice"
+        />
+      </div>
+
+      <div className="border rounded-lg overflow-hidden">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="text-right">رقم الفاتورة</TableHead>
+              <TableHead className="text-right">الشركة</TableHead>
+              <TableHead className="text-right">التاريخ</TableHead>
+              <TableHead className="text-right">الاستحقاق</TableHead>
+              <TableHead className="text-right">الإجمالي</TableHead>
+              <TableHead className="text-right">الحالة</TableHead>
+              <TableHead className="w-[70px]"></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              Array.from({ length: 5 }).map((_, i) => (
+                <TableRow key={i}>
+                  <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+                  <TableCell><Skeleton className="h-8 w-8" /></TableCell>
+                </TableRow>
+              ))
+            ) : filteredInvoices?.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                  لا توجد فواتير
+                </TableCell>
+              </TableRow>
+            ) : (
+              filteredInvoices?.map((invoice) => (
+                <TableRow key={invoice.id} data-testid={`row-invoice-${invoice.id}`}>
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-muted-foreground" />
+                      {invoice.invoiceNumber}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <Building2 className="w-4 h-4 text-muted-foreground" />
+                      {invoice.company?.name || invoice.buyerName || "-"}
+                    </div>
+                  </TableCell>
+                  <TableCell>{format(new Date(invoice.date), 'yyyy-MM-dd')}</TableCell>
+                  <TableCell>{format(new Date(invoice.dueDate), 'yyyy-MM-dd')}</TableCell>
+                  <TableCell className="font-medium">{parseFloat(invoice.totalAmount).toFixed(2)} ر.س</TableCell>
+                  <TableCell>
+                    <Badge variant="outline" className={getStatusColor(invoice.status)}>
+                      {getStatusLabel(invoice.status)}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" data-testid={`button-menu-invoice-${invoice.id}`}>
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => downloadPDF(invoice)}>
+                          <Download className="w-4 h-4 ml-2" />
+                          تحميل PDF
+                        </DropdownMenuItem>
+                        {invoice.status !== 'PAID' && invoice.status !== 'CANCELLED' && (
+                          <DropdownMenuItem onClick={() => handlePayment(invoice)}>
+                            <CheckCircle className="w-4 h-4 ml-2" />
+                            تسجيل دفعة
+                          </DropdownMenuItem>
+                        )}
+                        {invoice.status === 'DRAFT' && (
+                          <DropdownMenuItem onClick={() => updateStatus.mutate({ id: invoice.id, status: "SENT" })}>
+                            <Clock className="w-4 h-4 ml-2" />
+                            إرسال
+                          </DropdownMenuItem>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  );
+}

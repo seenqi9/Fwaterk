@@ -80,7 +80,17 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
-### January 2026
+### January 2026 - ZATCA Compliance Update
+- **Three Invoice Types (ZATCA Compliant)**:
+  - **Quotes (عروض الأسعار)**: Price quotations for clients/companies, accessible at `/quotes`
+  - **Invoices (الفواتير)**: Simplified tax invoices for consumer sales (B2C), accessible at `/invoices-b2c`
+  - **Company Invoices (فواتير الشركات)**: Full tax invoices for business clients (B2B) with complete seller/buyer details, accessible at `/invoices-b2b`
+- **Navigation Updated**: Invoices menu now has collapsible submenu with three invoice type options
+- **VAT Calculation**: Automatic 15% VAT calculation (Saudi standard rate) with subtotal, VAT amount, and total breakdown
+- **ZATCA Fields Added to Schema**: sellerName, sellerVatNumber, sellerAddress, buyerName, buyerVatNumber, buyerAddress, vatRate, vatAmount, subtotal
+- **PDF Generation**: ZATCA-compliant invoice format with Arabic and English labels
+
+### Earlier January 2026
 - **Partial Payment Feature**: Fixed partial payment functionality to properly save and display paid amounts
   - Updated API route schema to accept `paidAmount` parameter alongside `status`
   - Frontend now displays previously paid amount and remaining balance in payment dialog

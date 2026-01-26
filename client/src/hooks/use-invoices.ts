@@ -2,11 +2,12 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, buildUrl } from "@shared/routes";
 import { type InsertInvoice, type CreateInvoiceRequest } from "@shared/schema";
 
-export function useInvoices() {
+export function useInvoices(type?: "QUOTE" | "B2C" | "B2B") {
+  const queryPath = type ? `${api.invoices.list.path}?type=${type}` : api.invoices.list.path;
   return useQuery({
-    queryKey: [api.invoices.list.path],
+    queryKey: [api.invoices.list.path, type],
     queryFn: async () => {
-      const res = await fetch(api.invoices.list.path, { credentials: "include" });
+      const res = await fetch(queryPath, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch invoices");
       return api.invoices.list.responses[200].parse(await res.json());
     },

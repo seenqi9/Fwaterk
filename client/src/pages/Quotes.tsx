@@ -1,0 +1,523 @@
+import { useInvoices, useUpdateInvoiceStatus, useCreateInvoice } from "@/hooks/use-invoices";
+import { useClients } from "@/hooks/use-clients";
+import { useCompanies } from "@/hooks/use-companies";
+import { useProducts } from "@/hooks/use-products";
+import { useState, useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from "@/components/ui/table";
+import { Plus, Search, FileText, Download, MoreHorizontal, ArrowRight } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { format } from "date-fns";
+import { Skeleton } from "@/components/ui/skeleton";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuTrigger 
+} from "@/components/ui/dropdown-menu";
+import { 
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useForm, useFieldArray } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { insertInvoiceSchema } from "@shared/schema";
+import { useToast } from "@/hooks/use-toast";
+import { z } from "zod";
+import jsPDF from "jspdf";
+import html2canvas from "html2canvas";
+
+const quoteFormSchema = insertInvoiceSchema.extend({
+  items: z.array(z.object({
+    productId: z.number().nullable(),
+    description: z.string().min(1, "الوصف مطلوب"),
+    quantity: z.number().min(1, "الكمية يجب أن تكون 1 على الأقل"),
+    price: z.string().min(1, "السعر مطلوب"),
+  }))
+});
+
+type QuoteFormValues = z.infer<typeof quoteFormSchema>;
+
+export default function Quotes() {
+  const { data: quotes, isLoading } = useInvoices("QUOTE");
+  const { data: clients } = useClients();
+  const { data: companies } = useCompanies();
+  const { data: products } = useProducts();
+  const [search, setSearch] = useState("");
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [selectedQuote, setSelectedQuote] = useState<any>(null);
+  const printRef = useRef<HTMLDivElement>(null);
+  const createInvoice = useCreateInvoice();
+  const { toast } = useToast();
+
+  const form = useForm<QuoteFormValues>({
+    resolver: zodResolver(quoteFormSchema),
+    defaultValues: {
+      clientId: null as any,
+      companyId: null as any,
+      invoiceNumber: `QT-${Date.now().toString().slice(-6)}`,
+      date: new Date().toISOString().split('T')[0],
+      dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      invoiceType: "QUOTE",
+      vatRate: "15",
+      items: [{ productId: null, description: "", quantity: 1, price: "0" }]
+    },
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "items"
+  });
+
+  const onSubmit = (data: QuoteFormValues) => {
+    createInvoice.mutate({ ...data, invoiceType: "QUOTE" }, {
+      onSuccess: () => {
+        toast({ title: "نجاح", description: "تم إنشاء عرض السعر بنجاح" });
+        setIsDialogOpen(false);
+        form.reset();
+      },
+      onError: () => {
+        toast({ 
+          title: "خطأ", 
+          description: "حدث خطأ أثناء حفظ عرض السعر",
+          variant: "destructive" 
+        });
+      }
+    });
+  };
+
+  const filteredQuotes = quotes?.filter(q => 
+    q.invoiceNumber.toLowerCase().includes(search.toLowerCase()) ||
+    (q.client?.name || "").toLowerCase().includes(search.toLowerCase()) ||
+    (q.company?.name || "").toLowerCase().includes(search.toLowerCase())
+  );
+
+  const getStatusLabel = (status: string) => {
+    switch (status) {
+      case 'DRAFT': return 'مسودة';
+      case 'SENT': return 'مرسل';
+      case 'CANCELLED': return 'ملغى';
+      default: return status;
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'SENT': return 'bg-blue-100 text-blue-700 border-blue-200';
+      case 'CANCELLED': return 'bg-red-100 text-red-700 border-red-200';
+      default: return 'bg-gray-100 text-gray-700 border-gray-200';
+    }
+  };
+
+  const downloadPDF = async (quote: any) => {
+    if (!printRef.current) return;
+    
+    try {
+      const res = await fetch(`/api/invoices/${quote.id}`, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch quote details");
+      const fullQuote = await res.json();
+      setSelectedQuote(fullQuote);
+      await new Promise(resolve => setTimeout(resolve, 300));
+      
+      const canvas = await html2canvas(printRef.current, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: '#ffffff'
+      });
+      
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const imgProps = pdf.getImageProperties(imgData);
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+      
+      const blob = pdf.output('blob');
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = `quote-${fullQuote?.invoiceNumber || 'document'}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(blobUrl);
+      
+      toast({ title: "نجاح", description: "تم تحميل عرض السعر بنجاح" });
+    } catch (error) {
+      console.error('PDF generation error:', error);
+      toast({ title: "خطأ", description: "فشل في تحميل عرض السعر", variant: "destructive" });
+    }
+  };
+
+  return (
+    <div className="space-y-6" dir="rtl">
+      <div className="fixed left-[-9999px] top-0">
+        <div ref={printRef} className="p-8 text-right bg-white text-black w-[210mm] min-h-[297mm]" dir="rtl" style={{ fontFamily: 'Cairo, sans-serif' }}>
+          <div className="flex justify-between items-start mb-12">
+            <div>
+              <h1 className="text-4xl font-bold text-primary mb-2">عرض سعر</h1>
+              <p className="text-xl">رقم: {selectedQuote?.invoiceNumber}</p>
+            </div>
+            <div className="text-left">
+              <h2 className="text-2xl font-bold">فواتيرك</h2>
+              <p>المملكة العربية السعودية</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-8 mb-8">
+            <div>
+              <h3 className="font-bold text-lg mb-2">العميل:</h3>
+              <p>{selectedQuote?.client?.name || selectedQuote?.company?.name}</p>
+              <p>{selectedQuote?.client?.address || selectedQuote?.company?.address}</p>
+            </div>
+            <div className="text-left">
+              <p><strong>التاريخ:</strong> {selectedQuote?.date}</p>
+              <p><strong>صالح حتى:</strong> {selectedQuote?.dueDate}</p>
+            </div>
+          </div>
+          <table className="w-full border-collapse mb-8">
+            <thead>
+              <tr className="bg-gray-100">
+                <th className="border p-3 text-right">الوصف</th>
+                <th className="border p-3 text-center">الكمية</th>
+                <th className="border p-3 text-center">السعر</th>
+                <th className="border p-3 text-center">الإجمالي</th>
+              </tr>
+            </thead>
+            <tbody>
+              {selectedQuote?.items?.map((item: any, i: number) => (
+                <tr key={i}>
+                  <td className="border p-3">{item.description}</td>
+                  <td className="border p-3 text-center">{item.quantity}</td>
+                  <td className="border p-3 text-center">{parseFloat(item.price).toFixed(2)} ر.س</td>
+                  <td className="border p-3 text-center">{(item.quantity * parseFloat(item.price)).toFixed(2)} ر.س</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="text-left">
+            <p className="text-lg"><strong>المجموع الفرعي:</strong> {parseFloat(selectedQuote?.subtotal || "0").toFixed(2)} ر.س</p>
+            <p className="text-lg"><strong>ضريبة القيمة المضافة ({selectedQuote?.vatRate || 15}%):</strong> {parseFloat(selectedQuote?.vatAmount || "0").toFixed(2)} ر.س</p>
+            <p className="text-2xl font-bold mt-2"><strong>الإجمالي:</strong> {parseFloat(selectedQuote?.totalAmount || "0").toFixed(2)} ر.س</p>
+          </div>
+          <div className="mt-12 text-center text-gray-500 text-sm">
+            <p>هذا عرض سعر وليس فاتورة ضريبية</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold">عروض الأسعار</h1>
+          <p className="text-muted-foreground">إدارة عروض الأسعار للعملاء</p>
+        </div>
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogTrigger asChild>
+            <Button data-testid="button-add-quote">
+              <Plus className="w-4 h-4 ml-2" />
+              عرض سعر جديد
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto" dir="rtl">
+            <DialogHeader>
+              <DialogTitle>إنشاء عرض سعر جديد</DialogTitle>
+            </DialogHeader>
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="invoiceNumber"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>رقم عرض السعر</FormLabel>
+                        <FormControl>
+                          <Input {...field} data-testid="input-quote-number" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="clientId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>العميل</FormLabel>
+                        <Select 
+                          onValueChange={(value) => {
+                            if (value.startsWith('client-')) {
+                              field.onChange(parseInt(value.replace('client-', '')));
+                              form.setValue('companyId', null as any);
+                            } else if (value.startsWith('company-')) {
+                              form.setValue('companyId', parseInt(value.replace('company-', '')));
+                              field.onChange(null);
+                            }
+                          }}
+                        >
+                          <FormControl>
+                            <SelectTrigger data-testid="select-quote-customer">
+                              <SelectValue placeholder="اختر العميل" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {clients?.map(client => (
+                              <SelectItem key={`client-${client.id}`} value={`client-${client.id}`}>
+                                {client.name} (عميل)
+                              </SelectItem>
+                            ))}
+                            {companies?.map(company => (
+                              <SelectItem key={`company-${company.id}`} value={`company-${company.id}`}>
+                                {company.name} (شركة)
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="date"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>التاريخ</FormLabel>
+                        <FormControl>
+                          <Input type="date" {...field} data-testid="input-quote-date" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="dueDate"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>صالح حتى</FormLabel>
+                        <FormControl>
+                          <Input type="date" {...field} data-testid="input-quote-valid-until" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <h3 className="font-bold">البنود</h3>
+                    <Button type="button" variant="outline" size="sm" onClick={() => append({ productId: null, description: "", quantity: 1, price: "0" })}>
+                      <Plus className="w-4 h-4 ml-1" />
+                      إضافة بند
+                    </Button>
+                  </div>
+                  {fields.map((field, index) => (
+                    <div key={field.id} className="grid grid-cols-12 gap-2 items-end">
+                      <div className="col-span-4">
+                        <FormField
+                          control={form.control}
+                          name={`items.${index}.productId`}
+                          render={({ field: productField }) => (
+                            <FormItem>
+                              <FormLabel className={index > 0 ? "sr-only" : ""}>المنتج</FormLabel>
+                              <Select 
+                                onValueChange={(value) => {
+                                  if (value === "custom") {
+                                    productField.onChange(null);
+                                  } else {
+                                    const product = products?.find(p => p.id === parseInt(value));
+                                    if (product) {
+                                      productField.onChange(product.id);
+                                      form.setValue(`items.${index}.description`, product.name);
+                                      form.setValue(`items.${index}.price`, product.price);
+                                    }
+                                  }
+                                }}
+                              >
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="اختر منتج" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  <SelectItem value="custom">بند مخصص</SelectItem>
+                                  {products?.map(product => (
+                                    <SelectItem key={product.id} value={product.id.toString()}>
+                                      {product.name}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                      <div className="col-span-3">
+                        <FormField
+                          control={form.control}
+                          name={`items.${index}.description`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className={index > 0 ? "sr-only" : ""}>الوصف</FormLabel>
+                              <FormControl>
+                                <Input placeholder="الوصف" {...field} />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                      <div className="col-span-2">
+                        <FormField
+                          control={form.control}
+                          name={`items.${index}.quantity`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className={index > 0 ? "sr-only" : ""}>الكمية</FormLabel>
+                              <FormControl>
+                                <Input type="number" min={1} {...field} onChange={e => field.onChange(parseInt(e.target.value) || 1)} />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                      <div className="col-span-2">
+                        <FormField
+                          control={form.control}
+                          name={`items.${index}.price`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className={index > 0 ? "sr-only" : ""}>السعر</FormLabel>
+                              <FormControl>
+                                <Input type="number" step="0.01" placeholder="0.00" {...field} />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                      <div className="col-span-1">
+                        {fields.length > 1 && (
+                          <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
+                            ×
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <DialogFooter>
+                  <Button type="submit" disabled={createInvoice.isPending} data-testid="button-save-quote">
+                    {createInvoice.isPending ? "جاري الحفظ..." : "حفظ عرض السعر"}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <div className="relative max-w-sm">
+        <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input
+          placeholder="بحث..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="pr-9"
+          data-testid="input-search-quote"
+        />
+      </div>
+
+      <div className="border rounded-lg overflow-hidden">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="text-right">رقم العرض</TableHead>
+              <TableHead className="text-right">العميل/الشركة</TableHead>
+              <TableHead className="text-right">التاريخ</TableHead>
+              <TableHead className="text-right">صالح حتى</TableHead>
+              <TableHead className="text-right">الإجمالي</TableHead>
+              <TableHead className="text-right">الحالة</TableHead>
+              <TableHead className="w-[70px]"></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              Array.from({ length: 5 }).map((_, i) => (
+                <TableRow key={i}>
+                  <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+                  <TableCell><Skeleton className="h-8 w-8" /></TableCell>
+                </TableRow>
+              ))
+            ) : filteredQuotes?.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                  لا توجد عروض أسعار
+                </TableCell>
+              </TableRow>
+            ) : (
+              filteredQuotes?.map((quote) => (
+                <TableRow key={quote.id} data-testid={`row-quote-${quote.id}`}>
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-muted-foreground" />
+                      {quote.invoiceNumber}
+                    </div>
+                  </TableCell>
+                  <TableCell>{quote.client?.name || quote.company?.name || "-"}</TableCell>
+                  <TableCell>{format(new Date(quote.date), 'yyyy-MM-dd')}</TableCell>
+                  <TableCell>{format(new Date(quote.dueDate), 'yyyy-MM-dd')}</TableCell>
+                  <TableCell className="font-medium">{parseFloat(quote.totalAmount).toFixed(2)} ر.س</TableCell>
+                  <TableCell>
+                    <Badge variant="outline" className={getStatusColor(quote.status)}>
+                      {getStatusLabel(quote.status)}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" data-testid={`button-menu-quote-${quote.id}`}>
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => downloadPDF(quote)}>
+                          <Download className="w-4 h-4 ml-2" />
+                          تحميل PDF
+                        </DropdownMenuItem>
+                        <DropdownMenuItem>
+                          <ArrowRight className="w-4 h-4 ml-2" />
+                          تحويل لفاتورة
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  );
+}

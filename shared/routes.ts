@@ -159,14 +159,14 @@ export const api = {
       method: 'GET' as const,
       path: '/api/invoices',
       responses: {
-        200: z.array(z.custom<typeof invoices.$inferSelect & { client: typeof clients.$inferSelect }>()),
+        200: z.array(z.custom<typeof invoices.$inferSelect & { client: typeof clients.$inferSelect | null; company: typeof companies.$inferSelect | null }>()),
       },
     },
     get: {
       method: 'GET' as const,
       path: '/api/invoices/:id',
       responses: {
-        200: z.custom<typeof invoices.$inferSelect & { client: typeof clients.$inferSelect, items: typeof invoiceItems.$inferSelect[] }>(),
+        200: z.custom<typeof invoices.$inferSelect & { client: typeof clients.$inferSelect | null; company: typeof companies.$inferSelect | null; items: typeof invoiceItems.$inferSelect[] }>(),
         404: errorSchemas.notFound,
       },
     },

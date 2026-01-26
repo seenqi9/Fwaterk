@@ -17,7 +17,10 @@ import {
   Settings,
   BarChart3,
   Award,
-  ChevronDown
+  ChevronDown,
+  FileText,
+  FileCheck,
+  FilePlus
 } from "lucide-react";
 import { useState } from "react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -38,10 +41,24 @@ export function Layout({ children }: LayoutProps) {
   const [clientsExpanded, setClientsExpanded] = useState(
     location === "/clients" || location === "/companies"
   );
+  const [invoicesExpanded, setInvoicesExpanded] = useState(
+    location === "/quotes" || location === "/invoices-b2c" || location === "/invoices-b2b" || location === "/invoices"
+  );
 
   const navItems = [
     { href: "/", label: "لوحة التحكم", icon: LayoutDashboard, key: "dashboard" },
-    { href: "/invoices", label: "الفواتير", icon: Receipt, key: "invoices" },
+    { 
+      href: "/invoices", 
+      label: "الفواتير", 
+      icon: Receipt, 
+      key: "invoices",
+      expandedState: "invoices",
+      subItems: [
+        { href: "/quotes", label: "عروض الأسعار", icon: FilePlus },
+        { href: "/invoices-b2c", label: "الفواتير", icon: FileText },
+        { href: "/invoices-b2b", label: "فواتير الشركات", icon: FileCheck },
+      ]
+    },
     { 
       href: "/clients", 
       label: "العملاء والشركات", 
@@ -99,12 +116,15 @@ export function Layout({ children }: LayoutProps) {
             
             if (hasSubItems) {
               const expandedState = (item as any).expandedState;
-              const isExpanded = expandedState === "products" ? productsExpanded : clientsExpanded;
+              const isExpanded = expandedState === "products" ? productsExpanded : 
+                                expandedState === "clients" ? clientsExpanded : invoicesExpanded;
               const toggleExpand = () => {
                 if (expandedState === "products") {
                   setProductsExpanded(!productsExpanded);
-                } else {
+                } else if (expandedState === "clients") {
                   setClientsExpanded(!clientsExpanded);
+                } else {
+                  setInvoicesExpanded(!invoicesExpanded);
                 }
               };
               

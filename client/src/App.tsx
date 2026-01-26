@@ -9,6 +9,9 @@ import Clients from "@/pages/Clients";
 import Companies from "@/pages/Companies";
 import Products from "@/pages/Products";
 import Invoices from "@/pages/Invoices";
+import Quotes from "@/pages/Quotes";
+import InvoicesB2C from "@/pages/InvoicesB2C";
+import InvoicesB2B from "@/pages/InvoicesB2B";
 import Expenses from "@/pages/Expenses";
 import Reports from "@/pages/Reports";
 import TopSelling from "@/pages/TopSelling";
@@ -26,6 +29,9 @@ function Router() {
         <Route path="/products" component={Products}/>
         <Route path="/top-selling" component={TopSelling}/>
         <Route path="/invoices" component={Invoices}/>
+        <Route path="/quotes" component={Quotes}/>
+        <Route path="/invoices-b2c" component={InvoicesB2C}/>
+        <Route path="/invoices-b2b" component={InvoicesB2B}/>
         <Route path="/expenses" component={Expenses}/>
         <Route path="/reports" component={Reports}/>
         <Route path="/users" component={UsersPage}/>

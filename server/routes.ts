@@ -166,7 +166,13 @@ export async function registerRoutes(
   // --- Invoices ---
   app.get(api.invoices.list.path, requireAuth, async (req, res) => {
     const userId = getUserId(req);
-    const invoices = await storage.getInvoices(userId);
+    const { type } = req.query;
+    let invoices;
+    if (type && typeof type === 'string') {
+      invoices = await storage.getInvoicesByType(userId, type);
+    } else {
+      invoices = await storage.getInvoices(userId);
+    }
     res.json(invoices);
   });
 
