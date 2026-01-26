@@ -2,6 +2,8 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
+import { storage } from "./storage";
+import { hashPassword } from "./auth";
 
 const app = express();
 const httpServer = createServer(app);
@@ -59,7 +61,30 @@ app.use((req, res, next) => {
   next();
 });
 
+async function seedAdminUser() {
+  try {
+    const existingAdmin = await storage.getUserByUsername("admin");
+    const hashedPassword = await hashPassword("admin123");
+    
+    if (!existingAdmin) {
+      await storage.createUser({
+        username: "admin",
+        password: hashedPassword,
+        permissions: ["invoices", "products", "clients", "expenses", "users"],
+        ownerId: null,
+      });
+      log("Admin user created successfully");
+    } else {
+      await storage.updateUser(existingAdmin.id, { password: hashedPassword });
+      log("Admin password reset successfully");
+    }
+  } catch (error) {
+    console.error("Error seeding admin user:", error);
+  }
+}
+
 (async () => {
+  await seedAdminUser();
   await registerRoutes(httpServer, app);
 
   app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
