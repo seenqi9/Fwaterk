@@ -9,22 +9,20 @@ import {
   TableHeader, 
   TableRow 
 } from "@/components/ui/table";
-import { ShieldCheck, UserPlus, Trash2, Loader2, FileText, Package, Users, Wallet, Building2 } from "lucide-react";
+import { ShieldCheck, UserPlus, Trash2, Loader2, FileText, Package, Users, Wallet, Building2, X } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from "@/components/ui/sheet";
+import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
-import { useForm } from "react-hook-form";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -46,8 +44,23 @@ type UserData = {
 
 export default function UsersPage() {
   const { user } = useAuth();
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
   const { toast } = useToast();
+  
+  // Form state
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [permissions, setPermissions] = useState({
+    invoices: true,
+    products: true,
+    clients: true,
+    expenses: true,
+    users: false
+  });
 
   const { data: users, isLoading } = useQuery<UserData[]>({
     queryKey: ["/api/users"],
@@ -64,8 +77,8 @@ export default function UsersPage() {
         title: "نجاح",
         description: "تم إنشاء المستخدم بنجاح",
       });
-      setIsDialogOpen(false);
-      form.reset();
+      setIsSheetOpen(false);
+      resetForm();
     },
     onError: (error: Error) => {
       toast({
@@ -96,26 +109,33 @@ export default function UsersPage() {
     },
   });
 
-  const form = useForm({
-    defaultValues: {
-      username: "",
-      firstName: "",
-      lastName: "",
-      email: "",
-      password: "",
-      isAdmin: false,
-      permissions: {
-        invoices: true,
-        products: true,
-        clients: true,
-        expenses: true,
-        users: false
-      }
-    }
-  });
+  const resetForm = () => {
+    setUsername("");
+    setPassword("");
+    setFirstName("");
+    setLastName("");
+    setEmail("");
+    setIsAdmin(false);
+    setPermissions({
+      invoices: true,
+      products: true,
+      clients: true,
+      expenses: true,
+      users: false
+    });
+  };
 
-  const onSubmit = (data: any) => {
-    createUserMutation.mutate(data);
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    createUserMutation.mutate({
+      username,
+      password,
+      firstName,
+      lastName,
+      email,
+      isAdmin,
+      permissions
+    });
   };
 
   const permissionConfig = [
@@ -134,154 +154,137 @@ export default function UsersPage() {
           <p className="text-muted-foreground mt-1">إدارة حسابات المستخدمين وصلاحياتهم.</p>
         </div>
 
-        <Button className="gap-2 shadow-lg shadow-primary/20" onClick={() => setIsDialogOpen(true)} data-testid="button-add-user">
+        <Button className="gap-2 shadow-lg shadow-primary/20" onClick={() => setIsSheetOpen(true)} data-testid="button-add-user">
           <UserPlus className="w-4 h-4" />
           إضافة مستخدم
         </Button>
-        
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogContent className="sm:max-w-[500px]" dir="rtl">
-            <DialogHeader>
-              <DialogTitle className="text-right">إضافة مستخدم جديد</DialogTitle>
-              <DialogDescription className="text-right">
-                أدخل بيانات المستخدم الجديد وحدد صلاحياته
-              </DialogDescription>
-            </DialogHeader>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <FormField
-                  control={form.control}
-                  name="username"
-                  render={({ field }) => (
-                    <FormItem className="text-right">
-                      <FormLabel>اسم المستخدم *</FormLabel>
-                      <FormControl>
-                        <Input {...field} className="text-right" placeholder="اسم المستخدم لتسجيل الدخول" data-testid="input-username" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="password"
-                  render={({ field }) => (
-                    <FormItem className="text-right">
-                      <FormLabel>كلمة المرور *</FormLabel>
-                      <FormControl>
-                        <Input type="password" {...field} className="text-right" placeholder="6 أحرف على الأقل" data-testid="input-password" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="firstName"
-                    render={({ field }) => (
-                      <FormItem className="text-right">
-                        <FormLabel>الاسم الأول</FormLabel>
-                        <FormControl>
-                          <Input {...field} className="text-right" data-testid="input-firstName" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="lastName"
-                    render={({ field }) => (
-                      <FormItem className="text-right">
-                        <FormLabel>الكنية</FormLabel>
-                        <FormControl>
-                          <Input {...field} className="text-right" data-testid="input-lastName" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                <FormField
-                  control={form.control}
-                  name="email"
-                  render={({ field }) => (
-                    <FormItem className="text-right">
-                      <FormLabel>البريد الإلكتروني</FormLabel>
-                      <FormControl>
-                        <Input type="email" {...field} className="text-right" data-testid="input-email" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                {(user as any)?.isSuperAdmin && (
-                  <FormField
-                    control={form.control}
-                    name="isAdmin"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-row-reverse items-center justify-end gap-3 rounded-lg border p-4 bg-muted/30">
-                        <FormControl>
-                          <Checkbox
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                            data-testid="checkbox-is-admin"
-                          />
-                        </FormControl>
-                        <div className="space-y-0.5 text-right">
-                          <FormLabel className="font-medium cursor-pointer">مدير مستقل</FormLabel>
-                          <p className="text-sm text-muted-foreground">سيكون له حساب مستقل ببيانات منفصلة</p>
-                        </div>
-                      </FormItem>
-                    )}
-                  />
-                )}
-
-                <div className="space-y-3">
-                  <p className="text-right text-base font-semibold">الصلاحيات</p>
-                  <div className="rounded-lg border bg-card">
-                    {permissionConfig.map((perm, index) => {
-                      const Icon = perm.icon;
-                      return (
-                        <FormField
-                          key={perm.key}
-                          control={form.control}
-                          name={`permissions.${perm.key}` as any}
-                          render={({ field }) => (
-                            <div className={`flex items-center gap-3 p-3 ${index > 0 ? 'border-t' : ''}`}>
-                              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-                                <Icon className="h-4 w-4" />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <p className="font-medium text-sm">{perm.label}</p>
-                                <p className="text-xs text-muted-foreground">{perm.description}</p>
-                              </div>
-                              <Switch
-                                checked={field.value}
-                                onCheckedChange={field.onChange}
-                                data-testid={`switch-permission-${perm.key}`}
-                              />
-                            </div>
-                          )}
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <DialogFooter className="flex-row-reverse gap-2">
-                  <Button type="submit" disabled={createUserMutation.isPending} data-testid="button-submit-user">
-                    {createUserMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "إضافة المستخدم"}
-                  </Button>
-                  <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>إلغاء</Button>
-                </DialogFooter>
-              </form>
-            </Form>
-          </DialogContent>
-        </Dialog>
       </div>
+
+      <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
+        <SheetContent side="left" className="w-[400px] sm:w-[500px] overflow-y-auto" dir="rtl">
+          <SheetHeader>
+            <SheetTitle className="text-right">إضافة مستخدم جديد</SheetTitle>
+            <SheetDescription className="text-right">
+              أدخل بيانات المستخدم الجديد وحدد صلاحياته
+            </SheetDescription>
+          </SheetHeader>
+          
+          <form onSubmit={handleSubmit} className="space-y-6 mt-6">
+            <div className="space-y-2">
+              <Label htmlFor="username" className="text-right block">اسم المستخدم *</Label>
+              <Input 
+                id="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                className="text-right" 
+                placeholder="اسم المستخدم لتسجيل الدخول" 
+                data-testid="input-username"
+                required
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="password" className="text-right block">كلمة المرور *</Label>
+              <Input 
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="text-right" 
+                placeholder="6 أحرف على الأقل" 
+                data-testid="input-password"
+                required
+              />
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="firstName" className="text-right block">الاسم الأول</Label>
+                <Input 
+                  id="firstName"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  className="text-right" 
+                  data-testid="input-firstName"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="lastName" className="text-right block">الكنية</Label>
+                <Input 
+                  id="lastName"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  className="text-right" 
+                  data-testid="input-lastName"
+                />
+              </div>
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="email" className="text-right block">البريد الإلكتروني</Label>
+              <Input 
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="text-right" 
+                data-testid="input-email"
+              />
+            </div>
+
+            {(user as any)?.isSuperAdmin && (
+              <div className="flex flex-row-reverse items-center justify-end gap-3 rounded-lg border p-4 bg-muted/30">
+                <Checkbox
+                  id="isAdmin"
+                  checked={isAdmin}
+                  onCheckedChange={(checked) => setIsAdmin(checked as boolean)}
+                  data-testid="checkbox-is-admin"
+                />
+                <div className="space-y-0.5 text-right">
+                  <Label htmlFor="isAdmin" className="font-medium cursor-pointer">مدير مستقل</Label>
+                  <p className="text-sm text-muted-foreground">سيكون له حساب مستقل ببيانات منفصلة</p>
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-3">
+              <p className="text-right text-base font-semibold">الصلاحيات</p>
+              <div className="rounded-lg border bg-card">
+                {permissionConfig.map((perm, index) => {
+                  const Icon = perm.icon;
+                  const permKey = perm.key as keyof typeof permissions;
+                  return (
+                    <div 
+                      key={perm.key} 
+                      className={`flex items-center gap-3 p-3 ${index > 0 ? 'border-t' : ''}`}
+                    >
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                        <Icon className="h-4 w-4" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-sm">{perm.label}</p>
+                        <p className="text-xs text-muted-foreground">{perm.description}</p>
+                      </div>
+                      <Switch
+                        checked={permissions[permKey]}
+                        onCheckedChange={(checked) => setPermissions(prev => ({ ...prev, [permKey]: checked }))}
+                        data-testid={`switch-permission-${perm.key}`}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex flex-row-reverse gap-2 pt-4">
+              <Button type="submit" disabled={createUserMutation.isPending} data-testid="button-submit-user">
+                {createUserMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "إضافة المستخدم"}
+              </Button>
+              <Button type="button" variant="outline" onClick={() => setIsSheetOpen(false)}>إلغاء</Button>
+            </div>
+          </form>
+        </SheetContent>
+      </Sheet>
 
       <div className="bg-card rounded-2xl border border-border/50 shadow-sm overflow-hidden">
         {isLoading ? (
