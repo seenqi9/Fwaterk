@@ -8,8 +8,14 @@ import { db } from "./db";
 import { eq } from "drizzle-orm";
 
 // Helper to get user ID from session
+// For sub-users (those with ownerId), return their owner's ID for data isolation
+// This ensures sub-users see the same data as their admin
 function getUserId(req: any): string {
   if (req.user && req.user.id) {
+    // If user has an ownerId, they are a sub-user and should use owner's data
+    if (req.user.ownerId) {
+      return req.user.ownerId;
+    }
     return req.user.id;
   }
   throw new Error("User not authenticated");
@@ -324,15 +330,21 @@ export async function registerRoutes(
   });
 
   // --- Users Management (Admin Only) ---
+  // Get users under current admin (multi-tenant)
   app.get("/api/users", requireAuth, async (req, res) => {
     try {
       // Check if user has admin permission
       if (!hasUsersPermission(req)) {
         return res.status(403).json({ message: "ليس لديك صلاحية الوصول لهذه الصفحة" });
       }
-      const users = await storage.getUsers();
+      const currentUserId = getUserId(req);
+      // Get users that belong to this admin (ownerId = currentUserId)
+      const ownedUsers = await storage.getUsersByOwner(currentUserId);
+      // Also include the current user (the admin themselves)
+      const currentUser = await storage.getUser(currentUserId);
+      const allUsers = currentUser ? [currentUser, ...ownedUsers] : ownedUsers;
       // Remove passwords from response
-      const usersWithoutPasswords = users.map(({ password, ...user }) => user);
+      const usersWithoutPasswords = allUsers.map(({ password, ...user }) => user);
       res.json(usersWithoutPasswords);
     } catch (err) {
       console.error(err);
@@ -347,6 +359,7 @@ export async function registerRoutes(
         return res.status(403).json({ message: "ليس لديك صلاحية إنشاء مستخدمين جدد" });
       }
 
+      const currentUserId = getUserId(req);
       const { username, password, firstName, lastName, email, permissions } = req.body;
       
       if (!username || !password) {
@@ -366,12 +379,14 @@ export async function registerRoutes(
       const { hashPassword } = await import("./auth");
       const hashedPassword = await hashPassword(password);
       
+      // Set ownerId to current user - this links the new user to their admin
       const user = await storage.createUser({
         username,
         password: hashedPassword,
         firstName: firstName || null,
         lastName: lastName || null,
         email: email || null,
+        ownerId: currentUserId,
         permissions: permissions || {
           invoices: true,
           products: true,
@@ -396,11 +411,20 @@ export async function registerRoutes(
         return res.status(403).json({ message: "ليس لديك صلاحية حذف المستخدمين" });
       }
       
+      const currentUserId = getUserId(req);
       const userId = req.params.id;
+      
       // Don't allow deleting yourself
-      if (userId === getUserId(req)) {
+      if (userId === currentUserId) {
         return res.status(400).json({ message: "لا يمكنك حذف حسابك الخاص" });
       }
+      
+      // Verify the user belongs to this admin
+      const userToDelete = await storage.getUser(userId);
+      if (!userToDelete || userToDelete.ownerId !== currentUserId) {
+        return res.status(403).json({ message: "لا يمكنك حذف هذا المستخدم" });
+      }
+      
       await storage.deleteUser(userId);
       res.status(204).end();
     } catch (err) {

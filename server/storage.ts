@@ -17,6 +17,7 @@ export interface IStorage {
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: Omit<UpsertUser, "id">): Promise<User>;
   getUsers(): Promise<User[]>;
+  getUsersByOwner(ownerId: string): Promise<User[]>;
   updateUser(id: string, user: Partial<UpsertUser>): Promise<User | undefined>;
   deleteUser(id: string): Promise<void>;
   // Clients
@@ -91,6 +92,10 @@ export class DatabaseStorage implements IStorage {
 
   async getUsers(): Promise<User[]> {
     return await db.select().from(users);
+  }
+
+  async getUsersByOwner(ownerId: string): Promise<User[]> {
+    return await db.select().from(users).where(eq(users.ownerId, ownerId));
   }
 
   async updateUser(id: string, update: Partial<UpsertUser>): Promise<User | undefined> {

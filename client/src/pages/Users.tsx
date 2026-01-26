@@ -33,6 +33,7 @@ type UserData = {
   firstName: string | null;
   lastName: string | null;
   email: string | null;
+  ownerId: string | null;
   permissions: {
     invoices: boolean;
     products: boolean;
@@ -264,7 +265,7 @@ export default function UsersPage() {
                 <TableHead className="text-right">المستخدم</TableHead>
                 <TableHead className="text-right">اسم الدخول</TableHead>
                 <TableHead className="text-right">البريد الإلكتروني</TableHead>
-                <TableHead className="text-right">الصلاحيات</TableHead>
+                <TableHead className="text-right">الدور</TableHead>
                 <TableHead className="text-right">الإجراءات</TableHead>
               </TableRow>
             </TableHeader>
@@ -282,13 +283,13 @@ export default function UsersPage() {
                   <TableCell className="text-right font-mono text-muted-foreground">{u.username}</TableCell>
                   <TableCell className="text-right text-muted-foreground">{u.email || "-"}</TableCell>
                   <TableCell className="text-right">
-                    {u.permissions?.users ? (
+                    {!u.ownerId ? (
                       <div className="flex items-center gap-2 justify-end text-blue-600 font-medium">
-                        <span>مدير النظام</span>
+                        <span>مدير</span>
                         <ShieldCheck className="w-4 h-4" />
                       </div>
                     ) : (
-                      <span className="text-muted-foreground">مستخدم عادي</span>
+                      <span className="text-muted-foreground">موظف</span>
                     )}
                   </TableCell>
                   <TableCell className="text-right">
