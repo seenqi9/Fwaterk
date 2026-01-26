@@ -49,16 +49,28 @@ export const insertProductSchema = createInsertSchema(products).omit({ id: true,
 export const invoices = pgTable("invoices", {
   id: serial("id").primaryKey(),
   userId: text("user_id").notNull(),
-  clientId: integer("client_id").notNull(),
+  clientId: integer("client_id"),
+  companyId: integer("company_id"),
   invoiceNumber: text("invoice_number").notNull(),
   date: date("date").defaultNow().notNull(),
   dueDate: date("due_date").notNull(),
   status: text("status", { enum: ["DRAFT", "SENT", "PAID", "PARTIAL", "OVERDUE", "CANCELLED"] }).default("DRAFT").notNull(),
   totalAmount: numeric("total_amount").default("0").notNull(),
   paidAmount: numeric("paid_amount").default("0").notNull(),
+  invoiceType: text("invoice_type", { enum: ["QUOTE", "B2C", "B2B"] }).default("B2C").notNull(),
+  vatRate: numeric("vat_rate").default("15").notNull(),
+  vatAmount: numeric("vat_amount").default("0").notNull(),
+  subtotal: numeric("subtotal").default("0").notNull(),
+  notes: text("notes"),
+  sellerName: text("seller_name"),
+  sellerVatNumber: text("seller_vat_number"),
+  sellerAddress: text("seller_address"),
+  buyerName: text("buyer_name"),
+  buyerVatNumber: text("buyer_vat_number"),
+  buyerAddress: text("buyer_address"),
 });
 
-export const insertInvoiceSchema = createInsertSchema(invoices).omit({ id: true, userId: true, totalAmount: true });
+export const insertInvoiceSchema = createInsertSchema(invoices).omit({ id: true, userId: true, totalAmount: true, vatAmount: true, subtotal: true });
 
 // Invoice Items
 export const invoiceItems = pgTable("invoice_items", {
@@ -89,10 +101,18 @@ export const clientsRelations = relations(clients, ({ one, many }) => ({
   invoices: many(invoices),
 }));
 
+export const companiesRelations = relations(companies, ({ one, many }) => ({
+  invoices: many(invoices),
+}));
+
 export const invoicesRelations = relations(invoices, ({ one, many }) => ({
   client: one(clients, {
     fields: [invoices.clientId],
     references: [clients.id],
+  }),
+  company: one(companies, {
+    fields: [invoices.companyId],
+    references: [companies.id],
   }),
   items: many(invoiceItems),
 }));
@@ -129,6 +149,12 @@ export type InsertExpense = z.infer<typeof insertExpenseSchema>;
 
 export type CreateInvoiceRequest = InsertInvoice & {
   items: Omit<InsertInvoiceItem, "invoiceId">[];
+};
+
+export type InvoiceWithDetails = Invoice & { 
+  client: Client | null; 
+  company: Company | null;
+  items: InvoiceItem[] 
 };
 
 export type InvoiceWithClient = Invoice & { client: Client; items: InvoiceItem[] };
