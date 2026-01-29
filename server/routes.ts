@@ -201,6 +201,19 @@ export async function registerRoutes(
     res.json(invoice);
   });
 
+  // Get next invoice number for a specific type
+  app.get("/api/invoices/next-number/:type", requireAuth, async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      const invoiceType = req.params.type as "B2C" | "B2B";
+      const nextNumber = await storage.getNextInvoiceNumber(userId, invoiceType);
+      res.json({ invoiceNumber: nextNumber });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   app.post(api.invoices.create.path, requireAuth, async (req, res) => {
     try {
       const userId = getUserId(req);

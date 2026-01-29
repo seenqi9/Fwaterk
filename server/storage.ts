@@ -46,6 +46,7 @@ export interface IStorage {
   getInvoices(userId: string): Promise<(Invoice & { client: Client | null; company: Company | null })[]>;
   getInvoicesByType(userId: string, invoiceType: string): Promise<(Invoice & { client: Client | null; company: Company | null })[]>;
   getInvoice(id: number): Promise<(Invoice & { client: Client | null; company: Company | null; items: InvoiceItem[] }) | undefined>;
+  getNextInvoiceNumber(userId: string, invoiceType: string): Promise<string>;
   createInvoice(
     invoice: InsertInvoice & { userId: string },
     items: Omit<InsertInvoiceItem, "invoiceId">[]
@@ -207,6 +208,19 @@ export class DatabaseStorage implements IStorage {
       orderBy: [desc(invoices.date)]
     });
     return result;
+  }
+
+  async getNextInvoiceNumber(userId: string, invoiceType: string): Promise<string> {
+    // Get the count of invoices of this type for this user
+    const result = await db.select({ count: sql<number>`count(*)` })
+      .from(invoices)
+      .where(and(eq(invoices.userId, userId), eq(invoices.invoiceType, invoiceType as any)));
+    
+    const count = result[0]?.count || 0;
+    const nextNumber = count + 1;
+    
+    // Format: INV-XXXX (zero-padded to 4 digits)
+    return `INV-${String(nextNumber).padStart(4, '0')}`;
   }
 
   async getInvoice(id: number): Promise<(Invoice & { client: Client | null; company: Company | null; items: InvoiceItem[] }) | undefined> {
