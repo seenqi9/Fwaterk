@@ -1,7 +1,8 @@
 import { useInvoices, useUpdateInvoiceStatus, useCreateInvoice } from "@/hooks/use-invoices";
-import { useClients } from "@/hooks/use-clients";
-import { useProducts } from "@/hooks/use-products";
-import { useState, useRef } from "react";
+import { useClients, useCreateClient } from "@/hooks/use-clients";
+import { useProducts, useCreateProduct } from "@/hooks/use-products";
+import { useState, useRef, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { 
   Table, 
@@ -71,8 +72,8 @@ function getSellerSettings() {
 
 export default function InvoicesB2C() {
   const { data: invoices, isLoading } = useInvoices("B2C");
-  const { data: clients } = useClients();
-  const { data: products } = useProducts();
+  const { data: clients, refetch: refetchClients } = useClients();
+  const { data: products, refetch: refetchProducts } = useProducts();
   const [search, setSearch] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -84,15 +85,30 @@ export default function InvoicesB2C() {
   const printRef = useRef<HTMLDivElement>(null);
   const updateStatus = useUpdateInvoiceStatus();
   const createInvoice = useCreateInvoice();
+  const createClient = useCreateClient();
+  const createProduct = useCreateProduct();
   const { toast } = useToast();
   
+  // State for inline client creation
+  const [isNewClient, setIsNewClient] = useState(false);
+  const [newClientName, setNewClientName] = useState("");
+  const [newClientPhone, setNewClientPhone] = useState("");
+  
+  // State for inline product creation (per item)
+  const [newProductStates, setNewProductStates] = useState<{[key: number]: {isNew: boolean, name: string, price: string}}>({});
+  
   const sellerSettings = getSellerSettings();
+  
+  // Fetch next invoice number
+  const { data: nextInvoiceData, refetch: refetchNextNumber } = useQuery<{invoiceNumber: string}>({
+    queryKey: ["/api/invoices/next-number/B2C"],
+  });
 
   const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(invoiceFormSchema),
     defaultValues: {
       clientId: null as any,
-      invoiceNumber: `INV-${Date.now().toString().slice(-6)}`,
+      invoiceNumber: "",
       date: new Date().toISOString().split('T')[0],
       dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
       invoiceType: "B2C",
@@ -104,26 +120,97 @@ export default function InvoicesB2C() {
     },
   });
 
+  // Update invoice number when fetched from API
+  useEffect(() => {
+    if (nextInvoiceData?.invoiceNumber) {
+      form.setValue("invoiceNumber", nextInvoiceData.invoiceNumber);
+    }
+  }, [nextInvoiceData, form]);
+
+  // Reset form when dialog opens
+  useEffect(() => {
+    if (isDialogOpen) {
+      refetchNextNumber();
+      setIsNewClient(false);
+      setNewClientName("");
+      setNewClientPhone("");
+      setNewProductStates({});
+    }
+  }, [isDialogOpen, refetchNextNumber]);
+
   const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: "items"
   });
 
-  const onSubmit = (data: InvoiceFormValues) => {
-    createInvoice.mutate({ ...data, invoiceType: "B2C" }, {
-      onSuccess: () => {
-        toast({ title: "نجاح", description: "تم إنشاء الفاتورة بنجاح" });
-        setIsDialogOpen(false);
-        form.reset();
-      },
-      onError: () => {
-        toast({ 
-          title: "خطأ", 
-          description: "حدث خطأ أثناء حفظ الفاتورة",
-          variant: "destructive" 
+  const onSubmit = async (data: InvoiceFormValues) => {
+    try {
+      let clientId = data.clientId;
+      
+      // Create new client if needed
+      if (isNewClient && newClientName.trim()) {
+        const newClient = await createClient.mutateAsync({
+          name: newClientName.trim(),
+          phone: newClientPhone.trim() || null,
+          email: null,
+          address: null,
         });
+        clientId = newClient.id;
+        refetchClients();
       }
-    });
+      
+      // Create new products if needed
+      const updatedItems = await Promise.all(data.items.map(async (item, index) => {
+        const productState = newProductStates[index];
+        if (productState?.isNew && productState.name.trim()) {
+          const newProduct = await createProduct.mutateAsync({
+            name: productState.name.trim(),
+            price: productState.price || "0",
+            description: null,
+            stockQuantity: 0,
+            isInventoryTracked: false,
+          });
+          refetchProducts();
+          return {
+            ...item,
+            productId: newProduct.id,
+            description: productState.name.trim(),
+            price: productState.price || "0",
+          };
+        }
+        return item;
+      }));
+      
+      createInvoice.mutate({ 
+        ...data, 
+        clientId,
+        items: updatedItems,
+        invoiceType: "B2C",
+        sellerName: sellerSettings.sellerName,
+        sellerVatNumber: sellerSettings.sellerVatNumber,
+        sellerAddress: sellerSettings.sellerAddress,
+      }, {
+        onSuccess: () => {
+          toast({ title: "نجاح", description: "تم إنشاء الفاتورة بنجاح" });
+          setIsDialogOpen(false);
+          form.reset();
+          refetchNextNumber();
+        },
+        onError: () => {
+          toast({ 
+            title: "خطأ", 
+            description: "حدث خطأ أثناء حفظ الفاتورة",
+            variant: "destructive" 
+          });
+        }
+      });
+    } catch (error) {
+      toast({ 
+        title: "خطأ", 
+        description: "حدث خطأ أثناء حفظ البيانات",
+        variant: "destructive" 
+      });
+    }
   };
 
   const filteredInvoices = invoices?.filter(inv => {
