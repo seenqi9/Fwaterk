@@ -54,6 +54,7 @@ export const invoices = pgTable("invoices", {
   companyId: integer("company_id"),
   invoiceNumber: text("invoice_number").notNull(),
   date: date("date").defaultNow().notNull(),
+  invoiceTime: text("invoice_time"),
   dueDate: date("due_date").notNull(),
   status: text("status", { enum: ["DRAFT", "SENT", "PAID", "PARTIAL", "OVERDUE", "CANCELLED"] }).default("DRAFT").notNull(),
   totalAmount: numeric("total_amount").default("0").notNull(),
@@ -71,7 +72,7 @@ export const invoices = pgTable("invoices", {
   buyerAddress: text("buyer_address"),
 });
 
-export const insertInvoiceSchema = createInsertSchema(invoices).omit({ id: true, userId: true, totalAmount: true, vatAmount: true, subtotal: true });
+export const insertInvoiceSchema = createInsertSchema(invoices).omit({ id: true, userId: true, totalAmount: true, vatAmount: true, subtotal: true, invoiceTime: true });
 
 // Invoice Items
 export const invoiceItems = pgTable("invoice_items", {

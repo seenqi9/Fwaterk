@@ -12,7 +12,7 @@ import {
   TableHeader, 
   TableRow 
 } from "@/components/ui/table";
-import { Plus, Search, FileText, Download, MoreHorizontal, CheckCircle, Clock, FileDown } from "lucide-react";
+import { Plus, Search, FileText, Download, MoreHorizontal, CheckCircle, Clock, FileDown, MessageCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
@@ -390,6 +390,23 @@ export default function InvoicesB2C() {
     }
   };
 
+  const sendWhatsApp = (invoice: any) => {
+    const phone = invoice.client?.phone;
+    if (!phone) {
+      toast({ title: "خطأ", description: "لا يوجد رقم جوال للعميل", variant: "destructive" });
+      return;
+    }
+    let normalized = phone.replace(/[\s\-\(\)\+]/g, '');
+    if (normalized.startsWith('05')) normalized = '966' + normalized.slice(1);
+    else if (normalized.startsWith('5') && normalized.length === 9) normalized = '966' + normalized;
+    else if (normalized.startsWith('00966')) normalized = normalized.slice(2);
+    
+    const message = encodeURIComponent(
+      `مرحباً،\nمرفق فاتورة رقم: ${invoice.invoiceNumber}\nالمبلغ: ${parseFloat(invoice.totalAmount).toFixed(2)} ر.س\nالحالة: ${getStatusLabel(invoice.status)}`
+    );
+    window.open(`https://wa.me/${normalized}?text=${message}`, '_blank');
+  };
+
   return (
     <div className="space-y-6" dir="rtl">
       <div className="fixed left-[-9999px] top-0">
@@ -411,7 +428,7 @@ export default function InvoicesB2C() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <p><strong>التاريخ:</strong> {selectedInvoice?.date}</p>
-                <p><strong>الوقت:</strong> {new Date().toLocaleTimeString('ar-SA')}</p>
+                <p><strong>الوقت:</strong> {selectedInvoice?.invoiceTime || new Date().toLocaleTimeString('ar-SA')}</p>
               </div>
               <div className="text-left">
                 <p><strong>العميل:</strong> {selectedInvoice?.client?.name || "عميل نقدي"}</p>
@@ -507,76 +524,28 @@ export default function InvoicesB2C() {
             </DialogHeader>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <div className="p-4 border rounded-lg space-y-4">
-                  <h3 className="font-bold">بيانات البائع (مطلوب لـ ZATCA)</h3>
-                  <div className="grid grid-cols-3 gap-4">
-                    <FormField
-                      control={form.control}
-                      name="sellerName"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>اسم المنشأة</FormLabel>
-                          <FormControl>
-                            <Input placeholder="اسم المنشأة" {...field} value={field.value || ""} data-testid="input-seller-name" />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="sellerVatNumber"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>الرقم الضريبي</FormLabel>
-                          <FormControl>
-                            <Input placeholder="3xxxxxxxxxx00003" {...field} value={field.value || ""} data-testid="input-seller-vat" />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="sellerAddress"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>العنوان</FormLabel>
-                          <FormControl>
-                            <Input placeholder="العنوان" {...field} value={field.value || ""} data-testid="input-seller-address" />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                </div>
                 <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="invoiceNumber"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>رقم الفاتورة</FormLabel>
-                        <FormControl>
-                          <Input {...field} data-testid="input-invoice-number" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="clientId"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>العميل (اختياري)</FormLabel>
-                        <Select onValueChange={(value) => field.onChange(parseInt(value))}>
-                          <FormControl>
-                            <SelectTrigger data-testid="select-invoice-client">
-                              <SelectValue placeholder="عميل نقدي" />
-                            </SelectTrigger>
-                          </FormControl>
+                  <div>
+                    <label className="text-sm font-medium">رقم الفاتورة</label>
+                    <Input value={nextInvoiceData?.invoiceNumber || "..."} disabled className="bg-muted mt-1" data-testid="input-invoice-number" />
+                    <p className="text-xs text-muted-foreground mt-1">يُولّد تلقائياً</p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium">العميل</label>
+                    <div className="mt-1 space-y-2">
+                      <div className="flex items-center gap-2">
+                        <Button type="button" variant={!isNewClient ? "default" : "outline"} size="sm" onClick={() => setIsNewClient(false)} data-testid="button-existing-client">
+                          اختيار عميل
+                        </Button>
+                        <Button type="button" variant={isNewClient ? "default" : "outline"} size="sm" onClick={() => setIsNewClient(true)} data-testid="button-new-client">
+                          عميل جديد
+                        </Button>
+                      </div>
+                      {!isNewClient ? (
+                        <Select onValueChange={(value) => form.setValue("clientId", parseInt(value))}>
+                          <SelectTrigger data-testid="select-invoice-client">
+                            <SelectValue placeholder="عميل نقدي" />
+                          </SelectTrigger>
                           <SelectContent>
                             {clients?.map(client => (
                               <SelectItem key={client.id} value={client.id.toString()}>
@@ -585,25 +554,21 @@ export default function InvoicesB2C() {
                             ))}
                           </SelectContent>
                         </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                      ) : (
+                        <div className="grid grid-cols-2 gap-2">
+                          <Input placeholder="اسم العميل" value={newClientName} onChange={(e) => setNewClientName(e.target.value)} data-testid="input-new-client-name" />
+                          <Input placeholder="رقم الجوال (05xxxxxxxx)" value={newClientPhone} onChange={(e) => setNewClientPhone(e.target.value)} data-testid="input-new-client-phone" />
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="date"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>التاريخ</FormLabel>
-                        <FormControl>
-                          <Input type="date" {...field} data-testid="input-invoice-date" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <div>
+                    <label className="text-sm font-medium">التاريخ</label>
+                    <Input value={new Date().toLocaleDateString('ar-SA', { timeZone: 'Asia/Riyadh' })} disabled className="bg-muted mt-1" data-testid="input-invoice-date" />
+                    <p className="text-xs text-muted-foreground mt-1">يُحدد من الخادم تلقائياً (توقيت الرياض)</p>
+                  </div>
                   <FormField
                     control={form.control}
                     name="dueDate"
@@ -870,6 +835,10 @@ export default function InvoicesB2C() {
                         <DropdownMenuItem onClick={() => downloadPDF(invoice)}>
                           <Download className="w-4 h-4 ml-2" />
                           تحميل PDF
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => sendWhatsApp(invoice)} data-testid={`button-whatsapp-invoice-${invoice.id}`}>
+                          <MessageCircle className="w-4 h-4 ml-2" />
+                          إرسال عبر واتساب
                         </DropdownMenuItem>
                         {invoice.status !== 'PAID' && invoice.status !== 'CANCELLED' && (
                           <DropdownMenuItem onClick={() => handlePayment(invoice)}>

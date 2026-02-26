@@ -101,6 +101,15 @@ Preferred communication style: Simple, everyday language.
 - **Persistence**: Language preference saved in localStorage and restored on app load
 - **Translated Pages**: Layout (navigation), auth-page (login), Dashboard (partial)
 
+### February 2026 - ZATCA Phase 1 Compliance & WhatsApp Integration
+- **Invoice Number Protection**: Auto-generated server-side only (INV-XXXX for invoices, QT-XXXX for quotes), non-editable, sequential, continuous
+- **Server Date/Time**: All invoice dates and times set server-side using Asia/Riyadh (UTC+3) timezone; `invoiceTime` field added to schema
+- **Seller Data Auto-Load**: Seller fields removed from forms; auto-loaded from localStorage settings and displayed as read-only
+- **Inline Client/Product Creation**: B2C invoice form allows selecting existing or creating new clients/products inline
+- **WhatsApp Integration**: Send invoices/quotes via WhatsApp button in dropdown menus; opens wa.me with pre-filled message
+- **Phone Number Normalization**: All phone numbers normalized to 9665xxxxxxxx format on server (clients and companies)
+- **Phone Input Formats Accepted**: 05xxxxxxxx, 5xxxxxxxx, +9665xxxxxxxx, 00966xxxxxxxx
+
 ### January 2026 - ZATCA Compliance Update
 - **Three Invoice Types (ZATCA Compliant)**:
   - **Quotes (عروض الأسعار)**: Price quotations for clients/companies, accessible at `/quotes`

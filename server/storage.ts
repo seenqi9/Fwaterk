@@ -211,7 +211,6 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getNextInvoiceNumber(userId: string, invoiceType: string): Promise<string> {
-    // Get the count of invoices of this type for this user
     const result = await db.select({ count: sql<number>`count(*)` })
       .from(invoices)
       .where(and(eq(invoices.userId, userId), eq(invoices.invoiceType, invoiceType as any)));
@@ -219,8 +218,8 @@ export class DatabaseStorage implements IStorage {
     const count = result[0]?.count || 0;
     const nextNumber = count + 1;
     
-    // Format: INV-XXXX (zero-padded to 4 digits)
-    return `INV-${String(nextNumber).padStart(4, '0')}`;
+    const prefix = invoiceType === "QUOTE" ? "QT" : "INV";
+    return `${prefix}-${String(nextNumber).padStart(4, '0')}`;
   }
 
   async getInvoice(id: number): Promise<(Invoice & { client: Client | null; company: Company | null; items: InvoiceItem[] }) | undefined> {

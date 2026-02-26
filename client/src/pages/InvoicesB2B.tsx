@@ -1,7 +1,8 @@
 import { useInvoices, useUpdateInvoiceStatus, useCreateInvoice } from "@/hooks/use-invoices";
 import { useCompanies } from "@/hooks/use-companies";
 import { useProducts } from "@/hooks/use-products";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { 
   Table, 
@@ -11,7 +12,7 @@ import {
   TableHeader, 
   TableRow 
 } from "@/components/ui/table";
-import { Plus, Search, FileText, Download, MoreHorizontal, CheckCircle, Clock, Building2, FileDown } from "lucide-react";
+import { Plus, Search, FileText, Download, MoreHorizontal, CheckCircle, Clock, Building2, FileDown, MessageCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
@@ -88,17 +89,19 @@ export default function InvoicesB2B() {
   const { toast } = useToast();
   
   const sellerSettings = getSellerSettings();
+  
+  const { data: nextInvoiceData, refetch: refetchNextNumber } = useQuery<{invoiceNumber: string}>({
+    queryKey: ["/api/invoices/next-number/B2B"],
+  });
 
   const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(invoiceFormSchema.extend({
-      sellerName: z.string().min(1, "اسم البائع مطلوب"),
-      sellerVatNumber: z.string().min(1, "الرقم الضريبي للبائع مطلوب"),
       buyerName: z.string().min(1, "اسم المشتري مطلوب"),
       buyerVatNumber: z.string().min(1, "الرقم الضريبي للمشتري مطلوب"),
     })),
     defaultValues: {
       companyId: null as any,
-      invoiceNumber: `INV-${Date.now().toString().slice(-6)}`,
+      invoiceNumber: "",
       date: new Date().toISOString().split('T')[0],
       dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
       invoiceType: "B2B",
@@ -113,6 +116,18 @@ export default function InvoicesB2B() {
       items: [{ productId: null, description: "", quantity: 1, price: "0" }]
     },
   });
+
+  useEffect(() => {
+    if (nextInvoiceData?.invoiceNumber) {
+      form.setValue("invoiceNumber", nextInvoiceData.invoiceNumber);
+    }
+  }, [nextInvoiceData, form]);
+
+  useEffect(() => {
+    if (isDialogOpen) {
+      refetchNextNumber();
+    }
+  }, [isDialogOpen, refetchNextNumber]);
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -131,11 +146,18 @@ export default function InvoicesB2B() {
   };
 
   const onSubmit = (data: InvoiceFormValues) => {
-    createInvoice.mutate({ ...data, invoiceType: "B2B" }, {
+    createInvoice.mutate({ 
+      ...data, 
+      invoiceType: "B2B",
+      sellerName: sellerSettings.sellerName,
+      sellerVatNumber: sellerSettings.sellerVatNumber,
+      sellerAddress: sellerSettings.sellerAddress,
+    }, {
       onSuccess: () => {
         toast({ title: "نجاح", description: "تم إنشاء الفاتورة بنجاح" });
         setIsDialogOpen(false);
         form.reset();
+        refetchNextNumber();
       },
       onError: () => {
         toast({ 
@@ -325,6 +347,23 @@ export default function InvoicesB2B() {
     }
   };
 
+  const sendWhatsApp = (invoice: any) => {
+    const phone = invoice.company?.phone;
+    if (!phone) {
+      toast({ title: "خطأ", description: "لا يوجد رقم جوال للشركة", variant: "destructive" });
+      return;
+    }
+    let normalized = phone.replace(/[\s\-\(\)\+]/g, '');
+    if (normalized.startsWith('05')) normalized = '966' + normalized.slice(1);
+    else if (normalized.startsWith('5') && normalized.length === 9) normalized = '966' + normalized;
+    else if (normalized.startsWith('00966')) normalized = normalized.slice(2);
+    
+    const message = encodeURIComponent(
+      `مرحباً،\nمرفق فاتورة رقم: ${invoice.invoiceNumber}\nالمبلغ: ${parseFloat(invoice.totalAmount).toFixed(2)} ر.س\nالحالة: ${getStatusLabel(invoice.status)}`
+    );
+    window.open(`https://wa.me/${normalized}?text=${message}`, '_blank');
+  };
+
   return (
     <div className="space-y-6" dir="rtl">
       <div className="fixed left-[-9999px] top-0">
@@ -359,6 +398,7 @@ export default function InvoicesB2B() {
 
           <div className="mb-4">
             <p><strong>تاريخ الفاتورة:</strong> {selectedInvoice?.date}</p>
+            <p><strong>وقت الفاتورة:</strong> {selectedInvoice?.invoiceTime || "-"}</p>
             <p><strong>تاريخ الاستحقاق:</strong> {selectedInvoice?.dueDate}</p>
           </div>
 
@@ -462,32 +502,16 @@ export default function InvoicesB2B() {
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                 <div className="grid grid-cols-3 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="invoiceNumber"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>رقم الفاتورة</FormLabel>
-                        <FormControl>
-                          <Input {...field} data-testid="input-invoice-number" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="date"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>التاريخ</FormLabel>
-                        <FormControl>
-                          <Input type="date" {...field} data-testid="input-invoice-date" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <div>
+                    <label className="text-sm font-medium">رقم الفاتورة</label>
+                    <Input value={nextInvoiceData?.invoiceNumber || "..."} disabled className="bg-muted mt-1" data-testid="input-invoice-number" />
+                    <p className="text-xs text-muted-foreground mt-1">يُولّد تلقائياً</p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium">التاريخ</label>
+                    <Input value={new Date().toLocaleDateString('ar-SA', { timeZone: 'Asia/Riyadh' })} disabled className="bg-muted mt-1" data-testid="input-invoice-date" />
+                    <p className="text-xs text-muted-foreground mt-1">توقيت الرياض</p>
+                  </div>
                   <FormField
                     control={form.control}
                     name="dueDate"
@@ -504,47 +528,17 @@ export default function InvoicesB2B() {
                 </div>
 
                 <div className="grid grid-cols-2 gap-6">
-                  <div className="space-y-4 p-4 border rounded-lg">
-                    <h3 className="font-bold flex items-center gap-2">
+                  <div className="p-4 border rounded-lg bg-muted/50">
+                    <h3 className="font-bold flex items-center gap-2 mb-3">
                       <Building2 className="w-4 h-4" />
                       بيانات البائع
                     </h3>
-                    <FormField
-                      control={form.control}
-                      name="sellerName"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>اسم البائع</FormLabel>
-                          <FormControl>
-                            <Input placeholder="اسم المنشأة" {...field} value={field.value || ""} data-testid="input-seller-name" />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="sellerVatNumber"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>الرقم الضريبي للبائع</FormLabel>
-                          <FormControl>
-                            <Input placeholder="3xxxxxxxxxx00003" {...field} value={field.value || ""} data-testid="input-seller-vat" />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="sellerAddress"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>عنوان البائع</FormLabel>
-                          <FormControl>
-                            <Input placeholder="العنوان" {...field} value={field.value || ""} data-testid="input-seller-address" />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
+                    <div className="space-y-2 text-sm">
+                      <p><strong>الاسم:</strong> {sellerSettings.sellerName || "لم يتم الإعداد"}</p>
+                      <p><strong>الرقم الضريبي:</strong> {sellerSettings.sellerVatNumber || "لم يتم الإعداد"}</p>
+                      <p><strong>العنوان:</strong> {sellerSettings.sellerAddress || "لم يتم الإعداد"}</p>
+                      <p className="text-xs text-muted-foreground mt-2">يمكنك تعديل بيانات البائع من صفحة الإعدادات</p>
+                    </div>
                   </div>
 
                   <div className="space-y-4 p-4 border rounded-lg">
@@ -894,6 +888,10 @@ export default function InvoicesB2B() {
                         <DropdownMenuItem onClick={() => downloadPDF(invoice)}>
                           <Download className="w-4 h-4 ml-2" />
                           تحميل PDF
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => sendWhatsApp(invoice)} data-testid={`button-whatsapp-invoice-${invoice.id}`}>
+                          <MessageCircle className="w-4 h-4 ml-2" />
+                          إرسال عبر واتساب
                         </DropdownMenuItem>
                         {invoice.status !== 'PAID' && invoice.status !== 'CANCELLED' && (
                           <DropdownMenuItem onClick={() => handlePayment(invoice)}>

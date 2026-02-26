@@ -2,7 +2,8 @@ import { useInvoices, useUpdateInvoiceStatus, useCreateInvoice, useConvertQuoteT
 import { useClients } from "@/hooks/use-clients";
 import { useCompanies } from "@/hooks/use-companies";
 import { useProducts } from "@/hooks/use-products";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { 
   Table, 
@@ -12,7 +13,7 @@ import {
   TableHeader, 
   TableRow 
 } from "@/components/ui/table";
-import { Plus, Search, FileText, Download, MoreHorizontal, ArrowRight } from "lucide-react";
+import { Plus, Search, FileText, Download, MoreHorizontal, ArrowRight, MessageCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
@@ -68,6 +69,10 @@ export default function Quotes() {
   const convertQuote = useConvertQuoteToInvoice();
   const { toast } = useToast();
 
+  const { data: nextQuoteData, refetch: refetchNextNumber } = useQuery<{invoiceNumber: string}>({
+    queryKey: ["/api/invoices/next-number/QUOTE"],
+  });
+
   const handleConvertQuote = (quote: any) => {
     setQuoteToConvert(quote);
     setIsConvertDialogOpen(true);
@@ -96,7 +101,7 @@ export default function Quotes() {
     defaultValues: {
       clientId: null as any,
       companyId: null as any,
-      invoiceNumber: `QT-${Date.now().toString().slice(-6)}`,
+      invoiceNumber: "",
       date: new Date().toISOString().split('T')[0],
       dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
       invoiceType: "QUOTE",
@@ -104,6 +109,18 @@ export default function Quotes() {
       items: [{ productId: null, description: "", quantity: 1, price: "0" }]
     },
   });
+
+  useEffect(() => {
+    if (nextQuoteData?.invoiceNumber) {
+      form.setValue("invoiceNumber", nextQuoteData.invoiceNumber);
+    }
+  }, [nextQuoteData, form]);
+
+  useEffect(() => {
+    if (isDialogOpen) {
+      refetchNextNumber();
+    }
+  }, [isDialogOpen, refetchNextNumber]);
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -116,6 +133,7 @@ export default function Quotes() {
         toast({ title: "نجاح", description: "تم إنشاء عرض السعر بنجاح" });
         setIsDialogOpen(false);
         form.reset();
+        refetchNextNumber();
       },
       onError: () => {
         toast({ 
@@ -189,6 +207,23 @@ export default function Quotes() {
       console.error('PDF generation error:', error);
       toast({ title: "خطأ", description: "فشل في تحميل عرض السعر", variant: "destructive" });
     }
+  };
+
+  const sendWhatsApp = (quote: any) => {
+    const phone = quote.client?.phone || quote.company?.phone;
+    if (!phone) {
+      toast({ title: "خطأ", description: "لا يوجد رقم جوال للعميل", variant: "destructive" });
+      return;
+    }
+    let normalized = phone.replace(/[\s\-\(\)\+]/g, '');
+    if (normalized.startsWith('05')) normalized = '966' + normalized.slice(1);
+    else if (normalized.startsWith('5') && normalized.length === 9) normalized = '966' + normalized;
+    else if (normalized.startsWith('00966')) normalized = normalized.slice(2);
+    
+    const message = encodeURIComponent(
+      `مرحباً،\nمرفق عرض سعر رقم: ${quote.invoiceNumber}\nالمبلغ: ${parseFloat(quote.totalAmount).toFixed(2)} ر.س`
+    );
+    window.open(`https://wa.me/${normalized}?text=${message}`, '_blank');
   };
 
   return (
@@ -301,19 +336,11 @@ export default function Quotes() {
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="invoiceNumber"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>رقم عرض السعر</FormLabel>
-                        <FormControl>
-                          <Input {...field} data-testid="input-quote-number" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <div>
+                    <label className="text-sm font-medium">رقم عرض السعر</label>
+                    <Input value={nextQuoteData?.invoiceNumber || "..."} disabled className="bg-muted mt-1" data-testid="input-quote-number" />
+                    <p className="text-xs text-muted-foreground mt-1">يُولّد تلقائياً</p>
+                  </div>
                   <FormField
                     control={form.control}
                     name="clientId"
@@ -355,19 +382,11 @@ export default function Quotes() {
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="date"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>التاريخ</FormLabel>
-                        <FormControl>
-                          <Input type="date" {...field} data-testid="input-quote-date" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <div>
+                    <label className="text-sm font-medium">التاريخ</label>
+                    <Input value={new Date().toLocaleDateString('ar-SA', { timeZone: 'Asia/Riyadh' })} disabled className="bg-muted mt-1" data-testid="input-quote-date" />
+                    <p className="text-xs text-muted-foreground mt-1">يُحدد تلقائياً (توقيت الرياض)</p>
+                  </div>
                   <FormField
                     control={form.control}
                     name="dueDate"
@@ -566,6 +585,10 @@ export default function Quotes() {
                         <DropdownMenuItem onClick={() => downloadPDF(quote)}>
                           <Download className="w-4 h-4 ml-2" />
                           تحميل PDF
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => sendWhatsApp(quote)} data-testid={`button-whatsapp-quote-${quote.id}`}>
+                          <MessageCircle className="w-4 h-4 ml-2" />
+                          إرسال عبر واتساب
                         </DropdownMenuItem>
                         {quote.status !== 'CANCELLED' && (
                           <DropdownMenuItem onClick={() => handleConvertQuote(quote)}>

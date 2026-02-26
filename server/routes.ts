@@ -7,6 +7,22 @@ import { setupAuth, requireAuth } from "./auth";
 import { db } from "./db";
 import { eq } from "drizzle-orm";
 
+// Normalize Saudi phone numbers to 9665xxxxxxxx format
+function normalizeSaudiPhone(phone: string | null | undefined): string | null {
+  if (!phone) return null;
+  let cleaned = phone.replace(/[\s\-\(\)\+]/g, '');
+  if (cleaned.startsWith('00966')) {
+    cleaned = cleaned.slice(2);
+  } else if (cleaned.startsWith('05')) {
+    cleaned = '966' + cleaned.slice(1);
+  } else if (cleaned.startsWith('5') && cleaned.length === 9) {
+    cleaned = '966' + cleaned;
+  } else if (cleaned.startsWith('+966')) {
+    cleaned = cleaned.slice(1);
+  }
+  return cleaned || null;
+}
+
 // Helper to get user ID from session
 // For sub-users (those with ownerId), return their owner's ID for data isolation
 // This ensures sub-users see the same data as their admin
@@ -61,7 +77,7 @@ export async function registerRoutes(
     try {
       const userId = getUserId(req);
       const input = api.clients.create.input.parse(req.body);
-      const client = await storage.createClient({ ...input, userId });
+      const client = await storage.createClient({ ...input, userId, phone: normalizeSaudiPhone(input.phone) });
       res.status(201).json(client);
     } catch (err) {
        if (err instanceof z.ZodError) {
@@ -75,6 +91,7 @@ export async function registerRoutes(
   app.put(api.clients.update.path, requireAuth, async (req, res) => {
     try {
       const input = api.clients.update.input.parse(req.body);
+      if (input.phone) input.phone = normalizeSaudiPhone(input.phone);
       const client = await storage.updateClient(Number(req.params.id), input);
       if (!client) return res.status(404).json({ message: "Client not found" });
       res.json(client);
@@ -109,7 +126,7 @@ export async function registerRoutes(
     try {
       const userId = getUserId(req);
       const input = api.companies.create.input.parse(req.body);
-      const company = await storage.createCompany({ ...input, userId });
+      const company = await storage.createCompany({ ...input, userId, phone: normalizeSaudiPhone(input.phone) });
       res.status(201).json(company);
     } catch (err) {
       if (err instanceof z.ZodError) {
@@ -123,6 +140,7 @@ export async function registerRoutes(
   app.put(api.companies.update.path, requireAuth, async (req, res) => {
     try {
       const input = api.companies.update.input.parse(req.body);
+      if (input.phone) input.phone = normalizeSaudiPhone(input.phone);
       const company = await storage.updateCompany(Number(req.params.id), input);
       if (!company) return res.status(404).json({ message: "Company not found" });
       res.json(company);
@@ -205,7 +223,7 @@ export async function registerRoutes(
   app.get("/api/invoices/next-number/:type", requireAuth, async (req, res) => {
     try {
       const userId = getUserId(req);
-      const invoiceType = req.params.type as "B2C" | "B2B";
+      const invoiceType = req.params.type as "B2C" | "B2B" | "QUOTE";
       const nextNumber = await storage.getNextInvoiceNumber(userId, invoiceType);
       res.json({ invoiceNumber: nextNumber });
     } catch (err) {
@@ -220,8 +238,22 @@ export async function registerRoutes(
       const input = api.invoices.create.input.parse(req.body);
       const { items, ...invoiceData } = input;
       
+      const invoiceType = invoiceData.invoiceType || "B2C";
+      const serverInvoiceNumber = await storage.getNextInvoiceNumber(userId, invoiceType);
+      
+      const now = new Date();
+      const riyadhTime = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Riyadh" }));
+      const serverDate = riyadhTime.toISOString().split('T')[0];
+      const serverTime = riyadhTime.toTimeString().split(' ')[0];
+      
       const invoice = await storage.createInvoice(
-        { ...invoiceData, userId },
+        { 
+          ...invoiceData, 
+          userId, 
+          invoiceNumber: serverInvoiceNumber,
+          date: serverDate,
+          invoiceTime: serverTime,
+        },
         items
       );
       res.status(201).json(invoice);
@@ -254,14 +286,20 @@ export async function registerRoutes(
       if (quote.invoiceType !== "QUOTE") return res.status(400).json({ message: "Only quotes can be converted" });
       
       // Create new invoice based on quote
-      const newInvoiceNumber = `INV-${Date.now().toString().slice(-6)}`;
+      const newInvoiceNumber = await storage.getNextInvoiceNumber(userId, invoiceType);
+      
+      const convNow = new Date();
+      const convRiyadh = new Date(convNow.toLocaleString("en-US", { timeZone: "Asia/Riyadh" }));
+      const convDate = convRiyadh.toISOString().split('T')[0];
+      const convTime = convRiyadh.toTimeString().split(' ')[0];
       
       const invoiceData = {
         userId,
         clientId: quote.clientId,
         companyId: quote.companyId,
         invoiceNumber: newInvoiceNumber,
-        date: new Date().toISOString().split('T')[0],
+        date: convDate,
+        invoiceTime: convTime,
         dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
         invoiceType,
         vatRate: quote.vatRate,
