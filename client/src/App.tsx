@@ -14,6 +14,9 @@ import Invoices from "@/pages/Invoices";
 import Quotes from "@/pages/Quotes";
 import InvoicesB2C from "@/pages/InvoicesB2C";
 import InvoicesB2B from "@/pages/InvoicesB2B";
+import CreateInvoiceB2C from "@/pages/CreateInvoiceB2C";
+import CreateInvoiceB2B from "@/pages/CreateInvoiceB2B";
+import CreateQuote from "@/pages/CreateQuote";
 import Expenses from "@/pages/Expenses";
 import Reports from "@/pages/Reports";
 import SalesReport from "@/pages/SalesReport";
@@ -54,8 +57,11 @@ function Router() {
       <ProtectedRoute path="/top-selling" component={() => <ProtectedLayout><TopSelling /></ProtectedLayout>} />
       <ProtectedRoute path="/invoices" component={() => <ProtectedLayout><Invoices /></ProtectedLayout>} />
       <ProtectedRoute path="/quotes" component={() => <ProtectedLayout><Quotes /></ProtectedLayout>} />
+      <ProtectedRoute path="/quotes/create" component={() => <ProtectedLayout><CreateQuote /></ProtectedLayout>} />
       <ProtectedRoute path="/invoices-b2c" component={() => <ProtectedLayout><InvoicesB2C /></ProtectedLayout>} />
+      <ProtectedRoute path="/invoices-b2c/create" component={() => <ProtectedLayout><CreateInvoiceB2C /></ProtectedLayout>} />
       <ProtectedRoute path="/invoices-b2b" component={() => <ProtectedLayout><InvoicesB2B /></ProtectedLayout>} />
+      <ProtectedRoute path="/invoices-b2b/create" component={() => <ProtectedLayout><CreateInvoiceB2B /></ProtectedLayout>} />
       <ProtectedRoute path="/expenses" component={() => <ProtectedLayout><Expenses /></ProtectedLayout>} />
       <ProtectedRoute path="/reports" component={() => <ProtectedLayout><Reports /></ProtectedLayout>} />
       <ProtectedRoute path="/sales-report" component={() => <ProtectedLayout><SalesReport /></ProtectedLayout>} />

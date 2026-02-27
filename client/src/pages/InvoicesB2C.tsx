@@ -1,8 +1,6 @@
-import { useInvoices, useUpdateInvoiceStatus, useCreateInvoice } from "@/hooks/use-invoices";
-import { useClients, useCreateClient } from "@/hooks/use-clients";
-import { useProducts, useCreateProduct } from "@/hooks/use-products";
-import { useState, useRef, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useInvoices, useUpdateInvoiceStatus } from "@/hooks/use-invoices";
+import { useState, useRef } from "react";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { 
   Table, 
@@ -29,29 +27,11 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogTrigger,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useForm, useFieldArray } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { insertInvoiceSchema } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
-import { z } from "zod";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
-
-const invoiceFormSchema = insertInvoiceSchema.extend({
-  items: z.array(z.object({
-    productId: z.number().nullable(),
-    description: z.string().min(1, "الوصف مطلوب"),
-    quantity: z.number().min(1, "الكمية يجب أن تكون 1 على الأقل"),
-    price: z.string().min(1, "السعر مطلوب"),
-  }))
-});
-
-type InvoiceFormValues = z.infer<typeof invoiceFormSchema>;
 
 // Load seller settings from localStorage
 function getSellerSettings() {
@@ -72,148 +52,19 @@ function getSellerSettings() {
 
 export default function InvoicesB2C() {
   const { data: invoices, isLoading } = useInvoices("B2C");
-  const { data: clients, refetch: refetchClients } = useClients();
-  const { data: products, refetch: refetchProducts } = useProducts();
+  const [, navigate] = useLocation();
   const [search, setSearch] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isPartialPaymentOpen, setIsPartialPaymentOpen] = useState(false);
   const [partialAmount, setPartialAmount] = useState("");
   const [selectedInvoice, setSelectedInvoice] = useState<any>(null);
   const printRef = useRef<HTMLDivElement>(null);
   const updateStatus = useUpdateInvoiceStatus();
-  const createInvoice = useCreateInvoice();
-  const createClient = useCreateClient();
-  const createProduct = useCreateProduct();
   const { toast } = useToast();
   
-  // State for inline client creation
-  const [isNewClient, setIsNewClient] = useState(false);
-  const [newClientName, setNewClientName] = useState("");
-  const [newClientPhone, setNewClientPhone] = useState("");
-  
-  // State for inline product creation (per item)
-  const [newProductStates, setNewProductStates] = useState<{[key: number]: {isNew: boolean, name: string, price: string}}>({});
-  
   const sellerSettings = getSellerSettings();
-  
-  // Fetch next invoice number
-  const { data: nextInvoiceData, refetch: refetchNextNumber } = useQuery<{invoiceNumber: string}>({
-    queryKey: ["/api/invoices/next-number/B2C"],
-  });
-
-  const form = useForm<InvoiceFormValues>({
-    resolver: zodResolver(invoiceFormSchema),
-    defaultValues: {
-      clientId: null as any,
-      invoiceNumber: "",
-      date: new Date().toISOString().split('T')[0],
-      dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-      invoiceType: "B2C",
-      vatRate: "15",
-      discountType: "fixed" as "fixed" | "percentage",
-      discountAmount: "0",
-      sellerName: sellerSettings.sellerName,
-      sellerVatNumber: sellerSettings.sellerVatNumber,
-      sellerAddress: sellerSettings.sellerAddress,
-      items: [{ productId: null, description: "", quantity: 1, price: "0" }]
-    },
-  });
-
-  // Update invoice number when fetched from API
-  useEffect(() => {
-    if (nextInvoiceData?.invoiceNumber) {
-      form.setValue("invoiceNumber", nextInvoiceData.invoiceNumber);
-    }
-  }, [nextInvoiceData, form]);
-
-  // Reset form when dialog opens
-  useEffect(() => {
-    if (isDialogOpen) {
-      refetchNextNumber();
-      setIsNewClient(false);
-      setNewClientName("");
-      setNewClientPhone("");
-      setNewProductStates({});
-    }
-  }, [isDialogOpen, refetchNextNumber]);
-
-  const { fields, append, remove } = useFieldArray({
-    control: form.control,
-    name: "items"
-  });
-
-  const onSubmit = async (data: InvoiceFormValues) => {
-    try {
-      let clientId = data.clientId;
-      
-      // Create new client if needed
-      if (isNewClient && newClientName.trim()) {
-        const newClient = await createClient.mutateAsync({
-          name: newClientName.trim(),
-          phone: newClientPhone.trim() || null,
-          email: null,
-          address: null,
-        });
-        clientId = newClient.id;
-        refetchClients();
-      }
-      
-      // Create new products if needed
-      const updatedItems = await Promise.all(data.items.map(async (item, index) => {
-        const productState = newProductStates[index];
-        if (productState?.isNew && productState.name.trim()) {
-          const newProduct = await createProduct.mutateAsync({
-            name: productState.name.trim(),
-            price: productState.price || "0",
-            description: null,
-            stockQuantity: 0,
-            isInventoryTracked: false,
-          });
-          refetchProducts();
-          return {
-            ...item,
-            productId: newProduct.id,
-            description: productState.name.trim(),
-            price: productState.price || "0",
-          };
-        }
-        return item;
-      }));
-      
-      createInvoice.mutate({ 
-        ...data, 
-        clientId,
-        items: updatedItems,
-        invoiceType: "B2C",
-        sellerName: sellerSettings.sellerName,
-        sellerVatNumber: sellerSettings.sellerVatNumber,
-        sellerAddress: sellerSettings.sellerAddress,
-      }, {
-        onSuccess: () => {
-          toast({ title: "نجاح", description: "تم إنشاء الفاتورة بنجاح" });
-          setIsDialogOpen(false);
-          form.reset();
-          refetchNextNumber();
-        },
-        onError: () => {
-          toast({ 
-            title: "خطأ", 
-            description: "حدث خطأ أثناء حفظ الفاتورة",
-            variant: "destructive" 
-          });
-        }
-      });
-    } catch (error) {
-      toast({ 
-        title: "خطأ", 
-        description: "حدث خطأ أثناء حفظ البيانات",
-        variant: "destructive" 
-      });
-    }
-  };
 
   const filteredInvoices = invoices?.filter(inv => {
     // Text search
@@ -578,202 +429,10 @@ export default function InvoicesB2C() {
           <h1 className="text-2xl font-bold">الفواتير</h1>
           <p className="text-muted-foreground">فواتير للعملاء الأفراد - متوافقة مع زاتكا</p>
         </div>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogTrigger asChild>
-            <Button data-testid="button-add-b2c-invoice">
-              <Plus className="w-4 h-4 ml-2" />
-              فاتورة جديدة
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto" dir="rtl">
-            <DialogHeader>
-              <DialogTitle>إنشاء فاتورة ضريبية مبسطة</DialogTitle>
-            </DialogHeader>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm font-medium">رقم الفاتورة</label>
-                    <Input value={nextInvoiceData?.invoiceNumber || "..."} disabled className="bg-muted mt-1" data-testid="input-invoice-number" />
-                    <p className="text-xs text-muted-foreground mt-1">يُولّد تلقائياً</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium">العميل</label>
-                    <div className="mt-1 space-y-2">
-                      <div className="flex items-center gap-2">
-                        <Button type="button" variant={!isNewClient ? "default" : "outline"} size="sm" onClick={() => setIsNewClient(false)} data-testid="button-existing-client">
-                          اختيار عميل
-                        </Button>
-                        <Button type="button" variant={isNewClient ? "default" : "outline"} size="sm" onClick={() => setIsNewClient(true)} data-testid="button-new-client">
-                          عميل جديد
-                        </Button>
-                      </div>
-                      {!isNewClient ? (
-                        <Select onValueChange={(value) => form.setValue("clientId", parseInt(value))}>
-                          <SelectTrigger data-testid="select-invoice-client">
-                            <SelectValue placeholder="عميل نقدي" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {clients?.map(client => (
-                              <SelectItem key={client.id} value={client.id.toString()}>
-                                {client.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      ) : (
-                        <div className="grid grid-cols-2 gap-2">
-                          <Input placeholder="اسم العميل" value={newClientName} onChange={(e) => setNewClientName(e.target.value)} data-testid="input-new-client-name" />
-                          <Input placeholder="رقم الجوال (05xxxxxxxx)" value={newClientPhone} onChange={(e) => setNewClientPhone(e.target.value)} data-testid="input-new-client-phone" />
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-                <FormField
-                  control={form.control}
-                  name="dueDate"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>تاريخ الاستحقاق</FormLabel>
-                      <FormControl>
-                        <Input type="date" {...field} data-testid="input-invoice-due-date" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <div className="grid grid-cols-3 gap-4 p-3 border rounded-lg bg-muted/30">
-                  <div>
-                    <label className="text-sm font-medium">نوع الخصم</label>
-                    <Select value={form.watch("discountType") || "fixed"} onValueChange={(v) => form.setValue("discountType", v as "fixed" | "percentage")}>
-                      <SelectTrigger className="mt-1" data-testid="select-discount-type">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="fixed">مبلغ ثابت</SelectItem>
-                        <SelectItem value="percentage">نسبة %</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium">قيمة الخصم</label>
-                    <Input type="number" step="0.01" min="0" value={form.watch("discountAmount") || "0"} onChange={(e) => form.setValue("discountAmount", e.target.value)} className="mt-1" data-testid="input-discount-amount" />
-                  </div>
-                  <div className="flex items-end">
-                    <p className="text-sm text-muted-foreground pb-2">{form.watch("discountType") === "percentage" ? "% من المجموع الفرعي" : "ر.س"}</p>
-                  </div>
-                </div>
-                <div className="space-y-4">
-                  <div className="flex justify-between items-center">
-                    <h3 className="font-bold">البنود</h3>
-                    <Button type="button" variant="outline" size="sm" onClick={() => append({ productId: null, description: "", quantity: 1, price: "0" })}>
-                      <Plus className="w-4 h-4 ml-1" />
-                      إضافة بند
-                    </Button>
-                  </div>
-                  {fields.map((field, index) => (
-                    <div key={field.id} className="grid grid-cols-12 gap-2 items-end">
-                      <div className="col-span-4">
-                        <FormField
-                          control={form.control}
-                          name={`items.${index}.productId`}
-                          render={({ field: productField }) => (
-                            <FormItem>
-                              <FormLabel className={index > 0 ? "sr-only" : ""}>المنتج</FormLabel>
-                              <Select 
-                                onValueChange={(value) => {
-                                  if (value === "custom") {
-                                    productField.onChange(null);
-                                  } else {
-                                    const product = products?.find(p => p.id === parseInt(value));
-                                    if (product) {
-                                      productField.onChange(product.id);
-                                      form.setValue(`items.${index}.description`, product.name);
-                                      form.setValue(`items.${index}.price`, product.price);
-                                    }
-                                  }
-                                }}
-                              >
-                                <FormControl>
-                                  <SelectTrigger>
-                                    <SelectValue placeholder="اختر منتج" />
-                                  </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                  <SelectItem value="custom">بند مخصص</SelectItem>
-                                  {products?.map(product => (
-                                    <SelectItem key={product.id} value={product.id.toString()}>
-                                      {product.name}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            </FormItem>
-                          )}
-                        />
-                      </div>
-                      <div className="col-span-3">
-                        <FormField
-                          control={form.control}
-                          name={`items.${index}.description`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel className={index > 0 ? "sr-only" : ""}>الوصف</FormLabel>
-                              <FormControl>
-                                <Input placeholder="الوصف" {...field} />
-                              </FormControl>
-                            </FormItem>
-                          )}
-                        />
-                      </div>
-                      <div className="col-span-2">
-                        <FormField
-                          control={form.control}
-                          name={`items.${index}.quantity`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel className={index > 0 ? "sr-only" : ""}>الكمية</FormLabel>
-                              <FormControl>
-                                <Input type="number" min={1} {...field} onChange={e => field.onChange(parseInt(e.target.value) || 1)} />
-                              </FormControl>
-                            </FormItem>
-                          )}
-                        />
-                      </div>
-                      <div className="col-span-2">
-                        <FormField
-                          control={form.control}
-                          name={`items.${index}.price`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel className={index > 0 ? "sr-only" : ""}>السعر</FormLabel>
-                              <FormControl>
-                                <Input type="number" step="0.01" placeholder="0.00" {...field} />
-                              </FormControl>
-                            </FormItem>
-                          )}
-                        />
-                      </div>
-                      <div className="col-span-1">
-                        {fields.length > 1 && (
-                          <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
-                            ×
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <DialogFooter>
-                  <Button type="submit" disabled={createInvoice.isPending} data-testid="button-save-invoice">
-                    {createInvoice.isPending ? "جاري الحفظ..." : "حفظ الفاتورة"}
-                  </Button>
-                </DialogFooter>
-              </form>
-            </Form>
-          </DialogContent>
-        </Dialog>
+        <Button onClick={() => navigate("/invoices-b2c/create")} data-testid="button-add-b2c-invoice">
+          <Plus className="w-4 h-4 ml-2" />
+          فاتورة جديدة
+        </Button>
       </div>
 
       <div className="space-y-4">
