@@ -106,6 +106,8 @@ export default function Quotes() {
       dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
       invoiceType: "QUOTE",
       vatRate: "15",
+      discountType: "fixed" as "fixed" | "percentage",
+      discountAmount: "0",
       items: [{ productId: null, description: "", quantity: 1, price: "0" }]
     },
   });
@@ -317,54 +319,78 @@ export default function Quotes() {
 
       <div className="fixed left-[-9999px] top-0">
         <div ref={printRef} className="p-8 text-right bg-white text-black w-[210mm] min-h-[297mm]" dir="rtl" style={{ fontFamily: 'Cairo, sans-serif' }}>
-          <div className="flex justify-between items-start mb-12">
-            <div>
-              <h1 className="text-4xl font-bold text-primary mb-2">عرض سعر</h1>
-              <p className="text-xl">رقم: {selectedQuote?.invoiceNumber}</p>
-            </div>
-            <div className="text-left">
-              <h2 className="text-2xl font-bold">فواتيرك</h2>
-              <p>المملكة العربية السعودية</p>
+          <div className="text-center mb-6">
+            <h2 className="text-2xl font-bold">{selectedQuote?.sellerName || "فواتيرك"}</h2>
+            <h1 className="text-xl font-bold text-primary mt-2">عرض سعر</h1>
+            <p className="text-sm text-gray-500">Price Quotation</p>
+          </div>
+
+          <div className="border rounded-lg p-4 mb-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <p className="text-sm"><strong>رقم العرض:</strong> {selectedQuote?.invoiceNumber}</p>
+                <p className="text-sm"><strong>التاريخ:</strong> {selectedQuote?.date}</p>
+                <p className="text-sm"><strong>صالح حتى:</strong> {selectedQuote?.dueDate}</p>
+              </div>
+              <div>
+                <p className="text-sm"><strong>العميل:</strong> {selectedQuote?.client?.name || selectedQuote?.company?.name || "-"}</p>
+                <p className="text-sm"><strong>الجوال:</strong> {selectedQuote?.client?.phone || selectedQuote?.company?.phone || "-"}</p>
+                <p className="text-sm"><strong>العنوان:</strong> {selectedQuote?.client?.address || selectedQuote?.company?.address || "-"}</p>
+              </div>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-8 mb-8">
-            <div>
-              <h3 className="font-bold text-lg mb-2">العميل:</h3>
-              <p>{selectedQuote?.client?.name || selectedQuote?.company?.name}</p>
-              <p>{selectedQuote?.client?.address || selectedQuote?.company?.address}</p>
-            </div>
-            <div className="text-left">
-              <p><strong>التاريخ:</strong> {selectedQuote?.date}</p>
-              <p><strong>صالح حتى:</strong> {selectedQuote?.dueDate}</p>
-            </div>
-          </div>
-          <table className="w-full border-collapse mb-8">
+
+          <table className="w-full border-collapse mb-6">
             <thead>
               <tr className="bg-gray-100">
-                <th className="border p-3 text-right">الوصف</th>
-                <th className="border p-3 text-center">الكمية</th>
-                <th className="border p-3 text-center">السعر</th>
-                <th className="border p-3 text-center">الإجمالي</th>
+                <th className="border p-2 text-right text-sm">المنتج / الخدمة</th>
+                <th className="border p-2 text-center text-sm">الكمية</th>
+                <th className="border p-2 text-center text-sm">السعر</th>
+                <th className="border p-2 text-center text-sm">الإجمالي</th>
               </tr>
             </thead>
             <tbody>
               {selectedQuote?.items?.map((item: any, i: number) => (
                 <tr key={i}>
-                  <td className="border p-3">{item.description}</td>
-                  <td className="border p-3 text-center">{item.quantity}</td>
-                  <td className="border p-3 text-center">{parseFloat(item.price).toFixed(2)} ر.س</td>
-                  <td className="border p-3 text-center">{(item.quantity * parseFloat(item.price)).toFixed(2)} ر.س</td>
+                  <td className="border p-2 text-sm">{item.description}</td>
+                  <td className="border p-2 text-center text-sm">{item.quantity}</td>
+                  <td className="border p-2 text-center text-sm">{parseFloat(item.price).toFixed(2)} ر.س</td>
+                  <td className="border p-2 text-center text-sm">{(item.quantity * parseFloat(item.price)).toFixed(2)} ر.س</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <div className="text-left">
-            <p className="text-lg"><strong>المجموع الفرعي:</strong> {parseFloat(selectedQuote?.subtotal || "0").toFixed(2)} ر.س</p>
-            <p className="text-lg"><strong>ضريبة القيمة المضافة ({selectedQuote?.vatRate || 15}%):</strong> {parseFloat(selectedQuote?.vatAmount || "0").toFixed(2)} ر.س</p>
-            <p className="text-2xl font-bold mt-2"><strong>الإجمالي:</strong> {parseFloat(selectedQuote?.totalAmount || "0").toFixed(2)} ر.س</p>
+
+          <div className="flex justify-end">
+            <div className="w-1/2 border p-4">
+              <div className="flex justify-between mb-2 text-sm">
+                <span>المجموع الفرعي:</span>
+                <span>{parseFloat(selectedQuote?.subtotal || "0").toFixed(2)} ر.س</span>
+              </div>
+              {parseFloat(selectedQuote?.discountAmount || "0") > 0 && (
+                <div className="flex justify-between mb-2 text-sm text-red-600">
+                  <span>الخصم {selectedQuote?.discountType === "percentage" ? `(${selectedQuote.discountAmount}%)` : ""}:</span>
+                  <span>- {(() => {
+                    const sub = parseFloat(selectedQuote?.subtotal || "0");
+                    const disc = parseFloat(selectedQuote?.discountAmount || "0");
+                    return selectedQuote?.discountType === "percentage" ? (sub * disc / 100).toFixed(2) : disc.toFixed(2);
+                  })()} ر.س</span>
+                </div>
+              )}
+              <div className="flex justify-between mb-2 text-sm">
+                <span>ضريبة القيمة المضافة ({selectedQuote?.vatRate || 15}%):</span>
+                <span>{parseFloat(selectedQuote?.vatAmount || "0").toFixed(2)} ر.س</span>
+              </div>
+              <div className="flex justify-between font-bold text-lg border-t pt-2">
+                <span>الإجمالي:</span>
+                <span>{parseFloat(selectedQuote?.totalAmount || "0").toFixed(2)} ر.س</span>
+              </div>
+            </div>
           </div>
-          <div className="mt-12 text-center text-gray-500 text-sm">
+
+          <div className="mt-6 pt-4 border-t text-center text-xs text-gray-500">
             <p>هذا عرض سعر وليس فاتورة ضريبية</p>
+            <p>This is a price quotation, not a tax invoice</p>
           </div>
         </div>
       </div>
@@ -433,25 +459,39 @@ export default function Quotes() {
                     )}
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="dueDate"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>صالح حتى</FormLabel>
+                      <FormControl>
+                        <Input type="date" {...field} data-testid="input-quote-valid-until" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <div className="grid grid-cols-3 gap-4 p-3 border rounded-lg bg-muted/30">
                   <div>
-                    <label className="text-sm font-medium">التاريخ</label>
-                    <Input value={new Date().toLocaleDateString('ar-SA', { timeZone: 'Asia/Riyadh' })} disabled className="bg-muted mt-1" data-testid="input-quote-date" />
-                    <p className="text-xs text-muted-foreground mt-1">يُحدد تلقائياً (توقيت الرياض)</p>
+                    <label className="text-sm font-medium">نوع الخصم</label>
+                    <Select value={form.watch("discountType") || "fixed"} onValueChange={(v) => form.setValue("discountType", v as "fixed" | "percentage")}>
+                      <SelectTrigger className="mt-1" data-testid="select-discount-type">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="fixed">مبلغ ثابت</SelectItem>
+                        <SelectItem value="percentage">نسبة %</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
-                  <FormField
-                    control={form.control}
-                    name="dueDate"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>صالح حتى</FormLabel>
-                        <FormControl>
-                          <Input type="date" {...field} data-testid="input-quote-valid-until" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <div>
+                    <label className="text-sm font-medium">قيمة الخصم</label>
+                    <Input type="number" step="0.01" min="0" value={form.watch("discountAmount") || "0"} onChange={(e) => form.setValue("discountAmount", e.target.value)} className="mt-1" data-testid="input-discount-amount" />
+                  </div>
+                  <div className="flex items-end">
+                    <p className="text-sm text-muted-foreground pb-2">{form.watch("discountType") === "percentage" ? "% من المجموع الفرعي" : "ر.س"}</p>
+                  </div>
                 </div>
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">

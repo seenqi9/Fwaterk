@@ -63,6 +63,8 @@ export const invoices = pgTable("invoices", {
   vatRate: numeric("vat_rate").default("15").notNull(),
   vatAmount: numeric("vat_amount").default("0").notNull(),
   subtotal: numeric("subtotal").default("0").notNull(),
+  discountType: text("discount_type", { enum: ["percentage", "fixed"] }).default("fixed"),
+  discountAmount: numeric("discount_amount").default("0").notNull(),
   notes: text("notes"),
   sellerName: text("seller_name"),
   sellerVatNumber: text("seller_vat_number"),

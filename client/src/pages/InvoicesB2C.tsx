@@ -113,6 +113,8 @@ export default function InvoicesB2C() {
       dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
       invoiceType: "B2C",
       vatRate: "15",
+      discountType: "fixed" as "fixed" | "percentage",
+      discountAmount: "0",
       sellerName: sellerSettings.sellerName,
       sellerVatNumber: sellerSettings.sellerVatNumber,
       sellerAddress: sellerSettings.sellerAddress,
@@ -463,27 +465,23 @@ export default function InvoicesB2C() {
     <div className="space-y-6" dir="rtl">
       <div className="fixed left-[-9999px] top-0">
         <div ref={printRef} className="p-8 text-right bg-white text-black w-[210mm] min-h-[297mm]" dir="rtl" style={{ fontFamily: 'Cairo, sans-serif' }}>
-          <div className="flex justify-between items-start mb-8">
-            <div>
-              <h1 className="text-3xl font-bold text-primary mb-2">فاتورة ضريبية مبسطة</h1>
-              <p className="text-lg">رقم: {selectedInvoice?.invoiceNumber}</p>
-              <p className="text-sm text-gray-600">Simplified Tax Invoice</p>
-            </div>
-            <div className="text-left">
-              <h2 className="text-2xl font-bold">فواتيرك</h2>
-              <p className="text-sm">المملكة العربية السعودية</p>
-              <p className="text-sm">الرقم الضريبي: {selectedInvoice?.sellerVatNumber || "xxxxxxxxxx"}</p>
-            </div>
+          <div className="text-center mb-6">
+            <h2 className="text-2xl font-bold">{selectedInvoice?.sellerName || sellerSettings.sellerName || "فواتيرك"}</h2>
+            <h1 className="text-xl font-bold text-primary mt-2">فاتورة ضريبية مبسطة</h1>
+            <p className="text-sm text-gray-500">Simplified Tax Invoice</p>
           </div>
 
-          <div className="border-t border-b py-4 mb-6">
+          <div className="border rounded-lg p-4 mb-6">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <p><strong>التاريخ:</strong> {selectedInvoice?.date}</p>
-                <p><strong>الوقت:</strong> {selectedInvoice?.invoiceTime || new Date().toLocaleTimeString('ar-SA')}</p>
+                <p className="text-sm"><strong>رقم الفاتورة:</strong> {selectedInvoice?.invoiceNumber}</p>
+                <p className="text-sm"><strong>التاريخ:</strong> {selectedInvoice?.date}</p>
+                <p className="text-sm"><strong>الوقت:</strong> {selectedInvoice?.invoiceTime || "-"}</p>
               </div>
-              <div className="text-left">
-                <p><strong>العميل:</strong> {selectedInvoice?.client?.name || "عميل نقدي"}</p>
+              <div>
+                <p className="text-sm"><strong>الفرع:</strong> {selectedInvoice?.sellerName || sellerSettings.sellerName || "-"}</p>
+                <p className="text-sm"><strong>العميل:</strong> {selectedInvoice?.client?.name || "عميل نقدي"}</p>
+                <p className="text-sm"><strong>الجوال:</strong> {selectedInvoice?.client?.phone || "-"}</p>
               </div>
             </div>
           </div>
@@ -491,9 +489,9 @@ export default function InvoicesB2C() {
           <table className="w-full border-collapse mb-6">
             <thead>
               <tr className="bg-gray-100">
-                <th className="border p-2 text-right text-sm">الوصف</th>
+                <th className="border p-2 text-right text-sm">المنتج / الخدمة</th>
                 <th className="border p-2 text-center text-sm">الكمية</th>
-                <th className="border p-2 text-center text-sm">السعر (شامل الضريبة)</th>
+                <th className="border p-2 text-center text-sm">السعر</th>
                 <th className="border p-2 text-center text-sm">الإجمالي</th>
               </tr>
             </thead>
@@ -509,24 +507,41 @@ export default function InvoicesB2C() {
             </tbody>
           </table>
 
-          <div className="border-t pt-4">
-            <div className="flex justify-between mb-2">
-              <span>المجموع الفرعي (غير شامل الضريبة):</span>
-              <span>{parseFloat(selectedInvoice?.subtotal || "0").toFixed(2)} ر.س</span>
-            </div>
-            <div className="flex justify-between mb-2">
-              <span>ضريبة القيمة المضافة ({selectedInvoice?.vatRate || 15}%):</span>
-              <span>{parseFloat(selectedInvoice?.vatAmount || "0").toFixed(2)} ر.س</span>
-            </div>
-            <div className="flex justify-between font-bold text-lg border-t pt-2">
-              <span>الإجمالي (شامل الضريبة):</span>
-              <span>{parseFloat(selectedInvoice?.totalAmount || "0").toFixed(2)} ر.س</span>
+          <div className="flex justify-end">
+            <div className="w-1/2 border p-4">
+              <div className="flex justify-between mb-2 text-sm">
+                <span>المجموع الفرعي:</span>
+                <span>{parseFloat(selectedInvoice?.subtotal || "0").toFixed(2)} ر.س</span>
+              </div>
+              {parseFloat(selectedInvoice?.discountAmount || "0") > 0 && (
+                <div className="flex justify-between mb-2 text-sm text-red-600">
+                  <span>الخصم {selectedInvoice?.discountType === "percentage" ? `(${selectedInvoice.discountAmount}%)` : ""}:</span>
+                  <span>- {(() => {
+                    const sub = parseFloat(selectedInvoice?.subtotal || "0");
+                    const disc = parseFloat(selectedInvoice?.discountAmount || "0");
+                    return selectedInvoice?.discountType === "percentage" ? (sub * disc / 100).toFixed(2) : disc.toFixed(2);
+                  })()} ر.س</span>
+                </div>
+              )}
+              <div className="flex justify-between mb-2 text-sm">
+                <span>ضريبة القيمة المضافة ({selectedInvoice?.vatRate || 15}%):</span>
+                <span>{parseFloat(selectedInvoice?.vatAmount || "0").toFixed(2)} ر.س</span>
+              </div>
+              <div className="flex justify-between font-bold text-lg border-t pt-2">
+                <span>الإجمالي:</span>
+                <span>{parseFloat(selectedInvoice?.totalAmount || "0").toFixed(2)} ر.س</span>
+              </div>
             </div>
           </div>
 
-          <div className="mt-8 pt-4 border-t text-center text-xs text-gray-500">
-            <p>هذه فاتورة ضريبية مبسطة صادرة وفقاً لمتطلبات هيئة الزكاة والضريبة والجمارك</p>
-            <p>This is a simplified tax invoice issued in accordance with ZATCA requirements</p>
+          <div className="mt-6 flex justify-center">
+            <img id="b2c-qrcode" alt="ZATCA QR" style={{ width: '120px', height: '120px' }} />
+          </div>
+
+          <div className="mt-4 pt-4 border-t text-center text-xs text-gray-500">
+            <p>الرقم الضريبي: {selectedInvoice?.sellerVatNumber || sellerSettings.sellerVatNumber || "-"}</p>
+            <p className="mt-1">{selectedInvoice?.notes || ""}</p>
+            <p className="mt-2">فاتورة ضريبية مبسطة صادرة وفقاً لمتطلبات هيئة الزكاة والضريبة والجمارك (ZATCA)</p>
           </div>
         </div>
       </div>
@@ -615,25 +630,39 @@ export default function InvoicesB2C() {
                     </div>
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="dueDate"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>تاريخ الاستحقاق</FormLabel>
+                      <FormControl>
+                        <Input type="date" {...field} data-testid="input-invoice-due-date" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <div className="grid grid-cols-3 gap-4 p-3 border rounded-lg bg-muted/30">
                   <div>
-                    <label className="text-sm font-medium">التاريخ</label>
-                    <Input value={new Date().toLocaleDateString('ar-SA', { timeZone: 'Asia/Riyadh' })} disabled className="bg-muted mt-1" data-testid="input-invoice-date" />
-                    <p className="text-xs text-muted-foreground mt-1">يُحدد من الخادم تلقائياً (توقيت الرياض)</p>
+                    <label className="text-sm font-medium">نوع الخصم</label>
+                    <Select value={form.watch("discountType") || "fixed"} onValueChange={(v) => form.setValue("discountType", v as "fixed" | "percentage")}>
+                      <SelectTrigger className="mt-1" data-testid="select-discount-type">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="fixed">مبلغ ثابت</SelectItem>
+                        <SelectItem value="percentage">نسبة %</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
-                  <FormField
-                    control={form.control}
-                    name="dueDate"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>تاريخ الاستحقاق</FormLabel>
-                        <FormControl>
-                          <Input type="date" {...field} data-testid="input-invoice-due-date" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <div>
+                    <label className="text-sm font-medium">قيمة الخصم</label>
+                    <Input type="number" step="0.01" min="0" value={form.watch("discountAmount") || "0"} onChange={(e) => form.setValue("discountAmount", e.target.value)} className="mt-1" data-testid="input-discount-amount" />
+                  </div>
+                  <div className="flex items-end">
+                    <p className="text-sm text-muted-foreground pb-2">{form.watch("discountType") === "percentage" ? "% من المجموع الفرعي" : "ر.س"}</p>
+                  </div>
                 </div>
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">

@@ -1,0 +1,228 @@
+✅ FINAL IMPLEMENTATION REQUEST (Compliance + UI Fixes + WhatsApp + Invoice Design)
+
+Please implement the following changes in one pass only without redesigning the whole system or refactoring unrelated components.
+
+⸻
+
+🔒 CRITICAL COMPLIANCE FIXES (ZATCA – Phase 1)
+
+1. Invoice Number Protection
+	•	Invoice numbers must be auto-generated only.
+	•	Users must NOT be able to edit invoice numbers.
+	•	Users must NOT change sequence manually.
+	•	Sequence must remain continuous.
+	•	Issued invoices become permanently read-only.
+	•	No invoice number reuse allowed.
+
+⸻
+
+2. Invoice Date & Time Automation (MANDATORY)
+
+Creation Behavior:
+	•	User must NOT see date or time fields when creating invoices.
+	•	Remove date/time inputs completely from:
+	•	Create Invoice page
+	•	Edit Invoice page
+	•	Quotations (if applicable)
+
+System Behavior:
+	•	Date & time generated automatically using server time only:
+
+Asia/Riyadh (UTC+3)
+
+Restrictions:
+	•	Users cannot:
+	•	backdate invoices
+	•	future-date invoices
+	•	edit date or time بأي شكل
+
+Display:
+	•	Show date & time only in preview & PDF.
+	•	Gregorian calendar ONLY (remove Hijri date).
+
+⸻
+
+🧾 INVOICE DESIGN ADJUSTMENTS (WITHOUT FULL REDESIGN)
+
+A) Simplified Tax Invoice (B2C)
+
+Layout order:
+	1.	Company logo centered at top
+	2.	Title:
+
+فاتورة ضريبية مبسطة
+
+	3.	Invoice Information:
+
+	•	Invoice Number
+	•	Invoice Date
+	•	Branch (auto = company name from settings)
+	•	Customer Name
+	•	Customer Phone
+
+	4.	Items Table:
+
+	•	Product / Service
+	•	Quantity
+	•	Price
+
+	5.	Totals Section:
+
+	•	Subtotal
+	•	Discount (mandatory option)
+	•	VAT
+	•	Final Total
+
+	6.	ZATCA QR Code (required)
+	7.	Footer:
+
+	•	VAT Number
+	•	Notes (from settings)
+
+⸻
+
+B) Standard Tax Invoice (B2B)
+
+Layout:
+	1.	Logo centered
+	2.	Title:
+
+فاتورة ضريبية
+
+	3.	Invoice Info:
+
+	•	Invoice Number
+	•	Invoice Date
+	•	Branch
+	•	Customer Name
+
+	4.	Seller Information:
+
+	•	Name
+	•	Address
+	•	Phone
+	•	VAT Number
+
+	5.	Buyer Information (entered during invoice creation):
+
+	•	Name
+	•	Address
+	•	Phone
+	•	VAT Number
+
+	6.	Items Table:
+
+	•	Product
+	•	Quantity
+	•	Price
+
+	7.	Totals:
+
+	•	Subtotal
+	•	Discount (percentage OR fixed amount)
+	•	VAT
+	•	Total
+
+	8.	ZATCA QR Code
+
+⸻
+
+➕ Discount Requirement (ALL INVOICES)
+
+Every invoice must include discount option:
+	•	Percentage %
+	•	Fixed amount
+
+⸻
+
+🧩 PRODUCT SELECTION IMPROVEMENT
+
+When creating invoice or quotation:
+	•	User can select existing product from products list.
+	•	OR type a temporary product manually.
+	•	Temporary item must NOT be saved into product database.
+
+⸻
+
+💬 WHATSAPP INVOICE & QUOTATION SHARING
+
+Button Placement
+
+Add WhatsApp icon next to:
+	•	Print
+	•	Download PDF
+
+Appear on:
+	•	Invoices
+	•	Quotations
+
+⸻
+
+Phone Handling (Saudi Formats)
+
+Accepted inputs:
+	•	05xxxxxxxx
+	•	5xxxxxxxx
+	•	+9665xxxxxxxx
+
+Normalize & store as:
+
+9665xxxxxxxx
+
+
+⸻
+
+WhatsApp Action
+
+When clicked:
+	1.	Generate PDF if not exists.
+	2.	Save PDF permanently on server.
+	3.	Create public accessible URL.
+	4.	Open WhatsApp using:
+
+https://wa.me/{normalized_number}
+
+	5.	Pre-fill message:
+
+Hello,
+
+Attached is your quotation/invoice:
+Number: {document_number}
+Total: {total_amount}
+
+Download PDF:
+{public_pdf_url}
+
+✅ Do NOT auto-send
+✅ Do NOT integrate WhatsApp API
+✅ Only open WhatsApp chat
+
+⸻
+
+⚙️ SETTINGS PAGE – TOGGLE SWITCH FIX
+	•	Toggle switches must stay aligned inside their container.
+	•	Active state must NOT move outside icon boundary.
+	•	Fix CSS alignment only.
+	•	No redesign.
+
+⸻
+
+🏷️ BRANDING CHANGE (IMPORTANT)
+
+Website Header Branding:
+	•	Remove the extra logo/text currently displayed beside the system logo.
+	•	Keep ONLY the program branding text:
+
+فواتيرك
+
+	•	Do not display any additional brand name next to it.
+	•	Apply change globally across dashboard.
+
+⸻
+
+🚫 CONSTRAINTS (IMPORTANT)
+	•	No UI redesign.
+	•	No database restructuring unless required.
+	•	No refactoring unrelated files.
+	•	Preserve existing data.
+	•	Apply all changes in ONE implementation pass.

@@ -106,6 +106,8 @@ export default function InvoicesB2B() {
       dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
       invoiceType: "B2B",
       vatRate: "15",
+      discountType: "fixed" as "fixed" | "percentage",
+      discountAmount: "0",
       sellerName: sellerSettings.sellerName,
       sellerVatNumber: sellerSettings.sellerVatNumber,
       sellerAddress: sellerSettings.sellerAddress,
@@ -420,54 +422,53 @@ export default function InvoicesB2B() {
     <div className="space-y-6" dir="rtl">
       <div className="fixed left-[-9999px] top-0">
         <div ref={printRef} className="p-8 text-right bg-white text-black w-[210mm] min-h-[297mm]" dir="rtl" style={{ fontFamily: 'Cairo, sans-serif' }}>
-          <div className="flex justify-between items-start mb-6">
-            <div>
-              <h1 className="text-3xl font-bold text-primary mb-2">فاتورة ضريبية</h1>
-              <p className="text-lg">Tax Invoice</p>
-              <p className="text-lg mt-2">رقم الفاتورة: {selectedInvoice?.invoiceNumber}</p>
-            </div>
-            <div className="text-left">
-              <h2 className="text-2xl font-bold">{selectedInvoice?.sellerName || "فواتيرك"}</h2>
-              <p className="text-sm">الرقم الضريبي: {selectedInvoice?.sellerVatNumber || "xxxxxxxxxx"}</p>
-              <p className="text-sm">{selectedInvoice?.sellerAddress || "المملكة العربية السعودية"}</p>
+          <div className="text-center mb-6">
+            <h2 className="text-2xl font-bold">{selectedInvoice?.sellerName || sellerSettings.sellerName || "فواتيرك"}</h2>
+            <h1 className="text-xl font-bold text-primary mt-2">فاتورة ضريبية</h1>
+            <p className="text-sm text-gray-500">Tax Invoice</p>
+          </div>
+
+          <div className="border rounded-lg p-4 mb-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <p className="text-sm"><strong>رقم الفاتورة:</strong> {selectedInvoice?.invoiceNumber}</p>
+                <p className="text-sm"><strong>التاريخ:</strong> {selectedInvoice?.date}</p>
+                <p className="text-sm"><strong>الوقت:</strong> {selectedInvoice?.invoiceTime || "-"}</p>
+              </div>
+              <div>
+                <p className="text-sm"><strong>الفرع:</strong> {selectedInvoice?.sellerName || sellerSettings.sellerName || "-"}</p>
+                <p className="text-sm"><strong>العميل:</strong> {selectedInvoice?.buyerName || selectedInvoice?.company?.name || "-"}</p>
+              </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-6 border-t border-b py-4 mb-6">
-            <div className="border-l pl-4">
-              <h3 className="font-bold mb-2">بيانات البائع (Seller):</h3>
-              <p><strong>الاسم:</strong> {selectedInvoice?.sellerName || "فواتيرك"}</p>
-              <p><strong>الرقم الضريبي:</strong> {selectedInvoice?.sellerVatNumber || "-"}</p>
-              <p><strong>العنوان:</strong> {selectedInvoice?.sellerAddress || "-"}</p>
+          <div className="grid grid-cols-2 gap-4 mb-4">
+            <div className="border rounded-lg p-3">
+              <h3 className="font-bold text-sm mb-2">بيانات البائع (Seller)</h3>
+              <p className="text-sm"><strong>الاسم:</strong> {selectedInvoice?.sellerName || sellerSettings.sellerName || "-"}</p>
+              <p className="text-sm"><strong>العنوان:</strong> {selectedInvoice?.sellerAddress || sellerSettings.sellerAddress || "-"}</p>
+              <p className="text-sm"><strong>الرقم الضريبي:</strong> {selectedInvoice?.sellerVatNumber || sellerSettings.sellerVatNumber || "-"}</p>
             </div>
-            <div>
-              <h3 className="font-bold mb-2">بيانات المشتري (Buyer):</h3>
-              <p><strong>الاسم:</strong> {selectedInvoice?.buyerName || selectedInvoice?.company?.name || "-"}</p>
-              <p><strong>الرقم الضريبي:</strong> {selectedInvoice?.buyerVatNumber || selectedInvoice?.company?.taxNumber || "-"}</p>
-              <p><strong>العنوان:</strong> {selectedInvoice?.buyerAddress || selectedInvoice?.company?.address || "-"}</p>
+            <div className="border rounded-lg p-3">
+              <h3 className="font-bold text-sm mb-2">بيانات المشتري (Buyer)</h3>
+              <p className="text-sm"><strong>الاسم:</strong> {selectedInvoice?.buyerName || selectedInvoice?.company?.name || "-"}</p>
+              <p className="text-sm"><strong>العنوان:</strong> {selectedInvoice?.buyerAddress || selectedInvoice?.company?.address || "-"}</p>
+              <p className="text-sm"><strong>الرقم الضريبي:</strong> {selectedInvoice?.buyerVatNumber || selectedInvoice?.company?.taxNumber || "-"}</p>
             </div>
-          </div>
-
-          <div className="mb-4">
-            <p><strong>تاريخ الفاتورة:</strong> {selectedInvoice?.date}</p>
-            <p><strong>وقت الفاتورة:</strong> {selectedInvoice?.invoiceTime || "-"}</p>
-            <p><strong>تاريخ الاستحقاق:</strong> {selectedInvoice?.dueDate}</p>
           </div>
 
           <table className="w-full border-collapse mb-6">
             <thead>
               <tr className="bg-gray-100">
-                <th className="border p-2 text-right text-sm">#</th>
-                <th className="border p-2 text-right text-sm">الوصف / Description</th>
+                <th className="border p-2 text-right text-sm">المنتج</th>
                 <th className="border p-2 text-center text-sm">الكمية</th>
-                <th className="border p-2 text-center text-sm">سعر الوحدة</th>
+                <th className="border p-2 text-center text-sm">السعر</th>
                 <th className="border p-2 text-center text-sm">الإجمالي</th>
               </tr>
             </thead>
             <tbody>
               {selectedInvoice?.items?.map((item: any, i: number) => (
                 <tr key={i}>
-                  <td className="border p-2 text-sm text-center">{i + 1}</td>
                   <td className="border p-2 text-sm">{item.description}</td>
                   <td className="border p-2 text-center text-sm">{item.quantity}</td>
                   <td className="border p-2 text-center text-sm">{parseFloat(item.price).toFixed(2)} ر.س</td>
@@ -479,11 +480,21 @@ export default function InvoicesB2B() {
 
           <div className="flex justify-end">
             <div className="w-1/2 border p-4">
-              <div className="flex justify-between mb-2">
+              <div className="flex justify-between mb-2 text-sm">
                 <span>المجموع الفرعي (Subtotal):</span>
                 <span>{parseFloat(selectedInvoice?.subtotal || "0").toFixed(2)} ر.س</span>
               </div>
-              <div className="flex justify-between mb-2">
+              {parseFloat(selectedInvoice?.discountAmount || "0") > 0 && (
+                <div className="flex justify-between mb-2 text-sm text-red-600">
+                  <span>الخصم {selectedInvoice?.discountType === "percentage" ? `(${selectedInvoice.discountAmount}%)` : ""} (Discount):</span>
+                  <span>- {(() => {
+                    const sub = parseFloat(selectedInvoice?.subtotal || "0");
+                    const disc = parseFloat(selectedInvoice?.discountAmount || "0");
+                    return selectedInvoice?.discountType === "percentage" ? (sub * disc / 100).toFixed(2) : disc.toFixed(2);
+                  })()} ر.س</span>
+                </div>
+              )}
+              <div className="flex justify-between mb-2 text-sm">
                 <span>ضريبة القيمة المضافة ({selectedInvoice?.vatRate || 15}%) (VAT):</span>
                 <span>{parseFloat(selectedInvoice?.vatAmount || "0").toFixed(2)} ر.س</span>
               </div>
@@ -494,16 +505,12 @@ export default function InvoicesB2B() {
             </div>
           </div>
 
-          {selectedInvoice?.notes && (
-            <div className="mt-6 p-4 bg-gray-50 rounded">
-              <h4 className="font-bold mb-2">ملاحظات:</h4>
-              <p>{selectedInvoice.notes}</p>
-            </div>
-          )}
+          <div className="mt-6 flex justify-center">
+            <img id="b2b-qrcode" alt="ZATCA QR" style={{ width: '120px', height: '120px' }} />
+          </div>
 
-          <div className="mt-8 pt-4 border-t text-center text-xs text-gray-500">
-            <p>هذه فاتورة ضريبية صادرة وفقاً لمتطلبات هيئة الزكاة والضريبة والجمارك (ZATCA)</p>
-            <p>This is a tax invoice issued in accordance with ZATCA requirements</p>
+          <div className="mt-4 pt-4 border-t text-center text-xs text-gray-500">
+            <p>فاتورة ضريبية صادرة وفقاً لمتطلبات هيئة الزكاة والضريبة والجمارك (ZATCA)</p>
           </div>
         </div>
       </div>
@@ -553,16 +560,11 @@ export default function InvoicesB2B() {
             </DialogHeader>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="text-sm font-medium">رقم الفاتورة</label>
                     <Input value={nextInvoiceData?.invoiceNumber || "..."} disabled className="bg-muted mt-1" data-testid="input-invoice-number" />
                     <p className="text-xs text-muted-foreground mt-1">يُولّد تلقائياً</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium">التاريخ</label>
-                    <Input value={new Date().toLocaleDateString('ar-SA', { timeZone: 'Asia/Riyadh' })} disabled className="bg-muted mt-1" data-testid="input-invoice-date" />
-                    <p className="text-xs text-muted-foreground mt-1">توقيت الرياض</p>
                   </div>
                   <FormField
                     control={form.control}
@@ -663,6 +665,28 @@ export default function InvoicesB2B() {
                         </FormItem>
                       )}
                     />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-4 p-3 border rounded-lg bg-muted/30">
+                  <div>
+                    <label className="text-sm font-medium">نوع الخصم</label>
+                    <Select value={form.watch("discountType") || "fixed"} onValueChange={(v) => form.setValue("discountType", v as "fixed" | "percentage")}>
+                      <SelectTrigger className="mt-1" data-testid="select-discount-type">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="fixed">مبلغ ثابت</SelectItem>
+                        <SelectItem value="percentage">نسبة %</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium">قيمة الخصم</label>
+                    <Input type="number" step="0.01" min="0" value={form.watch("discountAmount") || "0"} onChange={(e) => form.setValue("discountAmount", e.target.value)} className="mt-1" data-testid="input-discount-amount" />
+                  </div>
+                  <div className="flex items-end">
+                    <p className="text-sm text-muted-foreground pb-2">{form.watch("discountType") === "percentage" ? "% من المجموع الفرعي" : "ر.س"}</p>
                   </div>
                 </div>
 

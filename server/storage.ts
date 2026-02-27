@@ -211,15 +211,27 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getNextInvoiceNumber(userId: string, invoiceType: string): Promise<string> {
-    const result = await db.select({ count: sql<number>`count(*)` })
-      .from(invoices)
-      .where(and(eq(invoices.userId, userId), eq(invoices.invoiceType, invoiceType as any)));
-    
-    const count = result[0]?.count || 0;
-    const nextNumber = count + 1;
-    
     const prefix = invoiceType === "QUOTE" ? "QT" : "INV";
-    return `${prefix}-${String(nextNumber).padStart(4, '0')}`;
+    const pattern = `${prefix}-%`;
+    
+    const typeCondition = invoiceType === "QUOTE"
+      ? eq(invoices.invoiceType, "QUOTE")
+      : sql`${invoices.invoiceType} IN ('B2C', 'B2B')`;
+    
+    const result = await db.select({
+      maxNum: sql<number>`COALESCE(MAX(
+        CAST(SUBSTRING(${invoices.invoiceNumber} FROM '${sql.raw(prefix)}-([0-9]+)') AS INTEGER)
+      ), 0)`
+    })
+      .from(invoices)
+      .where(and(
+        eq(invoices.userId, userId),
+        typeCondition,
+        sql`${invoices.invoiceNumber} LIKE ${pattern}`
+      ));
+    
+    const maxNum = result[0]?.maxNum || 0;
+    return `${prefix}-${String(maxNum + 1).padStart(4, '0')}`;
   }
 
   async getInvoice(id: number): Promise<(Invoice & { client: Client | null; company: Company | null; items: InvoiceItem[] }) | undefined> {
@@ -239,17 +251,25 @@ export class DatabaseStorage implements IStorage {
     itemsData: Omit<InsertInvoiceItem, "invoiceId">[]
   ): Promise<Invoice> {
     return await db.transaction(async (tx) => {
-      // Calculate subtotal from items
       const subtotal = itemsData.reduce((sum, item) => {
         const price = Number(item.price) || 0;
         const quantity = item.quantity || 0;
         return sum + (price * quantity);
       }, 0);
 
-      // Calculate VAT (15% default for Saudi Arabia)
+      const discountType = (invoiceData as any).discountType || "fixed";
+      const discountInput = Number((invoiceData as any).discountAmount) || 0;
+      let discountValue = 0;
+      if (discountType === "percentage") {
+        discountValue = subtotal * (discountInput / 100);
+      } else {
+        discountValue = discountInput;
+      }
+      const afterDiscount = Math.max(0, subtotal - discountValue);
+
       const vatRate = Number(invoiceData.vatRate) || 15;
-      const vatAmount = subtotal * (vatRate / 100);
-      const totalAmount = subtotal + vatAmount;
+      const vatAmount = afterDiscount * (vatRate / 100);
+      const totalAmount = afterDiscount + vatAmount;
 
       const [invoice] = await tx.insert(invoices).values({
         ...invoiceData,
