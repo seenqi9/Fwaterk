@@ -1,0 +1,82 @@
+IMPORTANT:
+Apply all changes in ONE pass only.
+Do NOT refactor unrelated files.
+Do NOT redesign UI.
+Touch ONLY strictly required files.
+
+-----------------------------------------
+WHATSAPP PDF DELIVERY UPDATE
+
+Goal:
+Update WhatsApp sending behavior so invoices and quotations are shared using a public PDF link.
+
+Requirements:
+
+1. PDF Generation:
+- When WhatsApp button is clicked:
+  - Ensure invoice/quotation PDF is generated immediately.
+  - Save the PDF permanently on the server.
+  - Do NOT regenerate every time if already exists.
+  - Each document must have a stable stored PDF file.
+
+2. Public PDF URL:
+- Create a publicly accessible URL for each saved PDF.
+- URL must be permanent and reusable.
+- Example:
+  /public/invoices/{document_number}.pdf
+  /public/quotations/{document_number}.pdf
+
+3. WhatsApp Message Content:
+- Keep existing wa.me behavior.
+- Do NOT attach files.
+- ONLY include clickable public PDF link.
+
+Message format (MANDATORY):
+
+Hello,
+
+Attached is your quotation/invoice:
+Number: {document_number}
+Total: {total_amount}
+
+Download PDF:
+{public_pdf_url}
+
+4. Supported for:
+- Invoices
+- Quotations (Price Offers)
+
+5. Constraints:
+- No WhatsApp API integration.
+- Do NOT auto-send messages.
+- Only open WhatsApp with prepared message.
+
+-----------------------------------------
+SETTINGS UI FIX – TOGGLE SWITCHES
+
+Problem:
+Toggle switches UI is visually broken.
+The toggle circle moves outside its container when enabled.
+
+Fix Required:
+
+- The toggle knob MUST stay fully inside the switch container.
+- Correct alignment for RTL layout.
+- Apply fix globally to ALL toggles including:
+  - Tax enable toggle
+  - Any other settings toggles
+
+Technical constraints:
+- No redesign.
+- Fix using CSS/layout correction only.
+- Preserve existing component structure.
+- Ensure consistent animation and positioning.
+
+-----------------------------------------
+GENERAL CONSTRAINTS
+
+- No UI redesign
+- No new features beyond this request
+- Preserve existing database structure
+- Preserve existing data
+- Apply all changes in ONE pass only

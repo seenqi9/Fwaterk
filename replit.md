@@ -106,7 +106,9 @@ Preferred communication style: Simple, everyday language.
 - **Server Date/Time**: All invoice dates and times set server-side using Asia/Riyadh (UTC+3) timezone; `invoiceTime` field added to schema
 - **Seller Data Auto-Load**: Seller fields removed from forms; auto-loaded from localStorage settings and displayed as read-only
 - **Inline Client/Product Creation**: B2C invoice form allows selecting existing or creating new clients/products inline
-- **WhatsApp Integration**: Send invoices/quotes via WhatsApp button in dropdown menus; opens wa.me with pre-filled message
+- **WhatsApp PDF Delivery**: WhatsApp button generates PDF, uploads to server, includes public download link in message; PDFs stored permanently per tenant with unguessable tokens; public URLs at `/public/invoices/` and `/public/quotations/`
+- **PDF Storage API**: `POST /api/pdfs/upload` (multipart, auth required), `POST /api/pdfs/check` (check existing), `GET /public/:type/:filename` (public access)
+- **Toggle Switch Fix**: Fixed RTL layout issue where toggle knob moved outside container
 - **Phone Number Normalization**: All phone numbers normalized to 9665xxxxxxxx format on server (clients and companies)
 - **Phone Input Formats Accepted**: 05xxxxxxxx, 5xxxxxxxx, +9665xxxxxxxx, 00966xxxxxxxx
 

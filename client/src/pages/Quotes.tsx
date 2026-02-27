@@ -209,7 +209,53 @@ export default function Quotes() {
     }
   };
 
-  const sendWhatsApp = (quote: any) => {
+  const generateAndUploadPDF = async (quote: any): Promise<string | null> => {
+    if (!printRef.current) return null;
+    try {
+      const res = await fetch(`/api/invoices/${quote.id}`, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch quote details");
+      const fullQuote = await res.json();
+      setSelectedQuote(fullQuote);
+      await new Promise(resolve => setTimeout(resolve, 300));
+
+      const safeNumber = (fullQuote.invoiceNumber || 'document').replace(/[^a-zA-Z0-9\-_]/g, '');
+      const checkRes = await fetch('/api/pdfs/check', {
+        method: 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ docType: 'quotation', docNumber: safeNumber })
+      });
+      const checkData = await checkRes.json();
+      if (checkData.exists) {
+        return `${window.location.origin}${checkData.url}`;
+      }
+
+      const canvas = await html2canvas(printRef.current, {
+        scale: 2, useCORS: true, allowTaint: true, backgroundColor: '#ffffff'
+      });
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const imgProps = pdf.getImageProperties(imgData);
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+
+      const blob = pdf.output('blob');
+      const formData = new FormData();
+      formData.append('pdf', blob, `${safeNumber}.pdf`);
+      formData.append('docType', 'quotation');
+      formData.append('docNumber', safeNumber);
+
+      const uploadRes = await fetch('/api/pdfs/upload', { method: 'POST', credentials: 'include', body: formData });
+      if (!uploadRes.ok) throw new Error("Failed to upload PDF");
+      const { url } = await uploadRes.json();
+      return `${window.location.origin}${url}`;
+    } catch (error) {
+      console.error('PDF generation/upload error:', error);
+      return null;
+    }
+  };
+
+  const sendWhatsApp = async (quote: any) => {
     const phone = quote.client?.phone || quote.company?.phone;
     if (!phone) {
       toast({ title: "خطأ", description: "لا يوجد رقم جوال للعميل", variant: "destructive" });
@@ -219,10 +265,16 @@ export default function Quotes() {
     if (normalized.startsWith('05')) normalized = '966' + normalized.slice(1);
     else if (normalized.startsWith('5') && normalized.length === 9) normalized = '966' + normalized;
     else if (normalized.startsWith('00966')) normalized = normalized.slice(2);
-    
-    const message = encodeURIComponent(
-      `مرحباً،\nمرفق عرض سعر رقم: ${quote.invoiceNumber}\nالمبلغ: ${parseFloat(quote.totalAmount).toFixed(2)} ر.س`
-    );
+
+    toast({ title: "جاري التحضير", description: "جاري إنشاء ملف PDF..." });
+    const pdfUrl = await generateAndUploadPDF(quote);
+
+    let messageText = `مرحباً،\n\nمرفق عرض سعركم:\nالرقم: ${quote.invoiceNumber}\nالمبلغ: ${parseFloat(quote.totalAmount).toFixed(2)} ر.س`;
+    if (pdfUrl) {
+      messageText += `\n\nتحميل PDF:\n${pdfUrl}`;
+    }
+
+    const message = encodeURIComponent(messageText);
     window.open(`https://wa.me/${normalized}?text=${message}`, '_blank');
   };
 

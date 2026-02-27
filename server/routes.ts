@@ -6,6 +6,10 @@ import { z } from "zod";
 import { setupAuth, requireAuth } from "./auth";
 import { db } from "./db";
 import { eq } from "drizzle-orm";
+import path from "path";
+import fs from "fs";
+import crypto from "crypto";
+import multer from "multer";
 
 // Normalize Saudi phone numbers to 9665xxxxxxxx format
 function normalizeSaudiPhone(phone: string | null | undefined): string | null {
@@ -565,6 +569,94 @@ export async function registerRoutes(
     } catch (err) {
       console.error(err);
       res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  const uploadsDir = path.resolve(process.cwd(), 'uploads', 'pdfs');
+  if (!fs.existsSync(uploadsDir)) {
+    fs.mkdirSync(uploadsDir, { recursive: true });
+  }
+
+  const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 10 * 1024 * 1024 },
+  });
+
+  app.post("/api/pdfs/upload", requireAuth, upload.single('pdf'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No PDF file provided" });
+      }
+      const { docType, docNumber } = req.body;
+      if (!docType || !docNumber) {
+        return res.status(400).json({ message: "docType and docNumber are required" });
+      }
+      const userId = getUserId(req);
+      const safeNumber = docNumber.replace(/[^a-zA-Z0-9\-_]/g, '');
+      const safeType = docType === 'quotation' ? 'quotations' : 'invoices';
+      const userDir = path.join(uploadsDir, userId, safeType);
+      if (!fs.existsSync(userDir)) {
+        fs.mkdirSync(userDir, { recursive: true });
+      }
+
+      const existingFiles = fs.readdirSync(userDir).filter(f => f.startsWith(`${safeNumber}_`));
+      if (existingFiles.length > 0) {
+        const publicUrl = `/public/${safeType}/${existingFiles[0]}`;
+        return res.json({ url: publicUrl });
+      }
+
+      const token = crypto.randomBytes(8).toString('hex');
+      const fileName = `${safeNumber}_${token}.pdf`;
+      const filePath = path.join(userDir, fileName);
+      fs.writeFileSync(filePath, req.file.buffer);
+      const publicUrl = `/public/${safeType}/${fileName}`;
+      res.json({ url: publicUrl });
+    } catch (err) {
+      console.error('PDF upload error:', err);
+      res.status(500).json({ message: "Failed to upload PDF" });
+    }
+  });
+
+  app.get("/public/:type/:filename", (req, res) => {
+    const { type, filename } = req.params;
+    const safeType = type === 'quotations' ? 'quotations' : 'invoices';
+    const safeFilename = filename.replace(/[^a-zA-Z0-9\-_.]/g, '');
+    if (!safeFilename.includes('_') || !safeFilename.endsWith('.pdf')) {
+      return res.status(404).json({ message: "PDF not found" });
+    }
+    const userDirs = fs.readdirSync(uploadsDir).filter(d => {
+      const typePath = path.join(uploadsDir, d, safeType);
+      return fs.existsSync(typePath) && fs.existsSync(path.join(typePath, safeFilename));
+    });
+    if (userDirs.length === 0) {
+      return res.status(404).json({ message: "PDF not found" });
+    }
+    const filePath = path.join(uploadsDir, userDirs[0], safeType, safeFilename);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="${safeFilename}"`);
+    res.sendFile(filePath);
+  });
+
+  app.post("/api/pdfs/check", requireAuth, (req, res) => {
+    try {
+      const { docType, docNumber } = req.body;
+      if (!docType || !docNumber) {
+        return res.status(400).json({ exists: false });
+      }
+      const userId = getUserId(req);
+      const safeNumber = docNumber.replace(/[^a-zA-Z0-9\-_]/g, '');
+      const safeType = docType === 'quotation' ? 'quotations' : 'invoices';
+      const userDir = path.join(uploadsDir, userId, safeType);
+      if (!fs.existsSync(userDir)) {
+        return res.json({ exists: false });
+      }
+      const existingFiles = fs.readdirSync(userDir).filter(f => f.startsWith(`${safeNumber}_`));
+      if (existingFiles.length > 0) {
+        return res.json({ exists: true, url: `/public/${safeType}/${existingFiles[0]}` });
+      }
+      res.json({ exists: false });
+    } catch (err) {
+      res.json({ exists: false });
     }
   });
 
