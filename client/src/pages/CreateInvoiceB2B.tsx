@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ProductCombobox } from "@/components/ProductCombobox";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertInvoiceSchema } from "@shared/schema";
@@ -297,19 +298,12 @@ export default function CreateInvoiceB2B() {
                   <div key={field.id} className="grid grid-cols-12 gap-2 items-end">
                     <div className="col-span-4">
                       <FormLabel className={index > 0 ? "sr-only" : ""}>المنتج / الخدمة</FormLabel>
-                      <Select onValueChange={(value) => handleProductChange(index, value)}>
-                        <SelectTrigger data-testid={`select-product-${index}`}>
-                          <SelectValue placeholder="اختر أو اكتب أدناه" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="custom">كتابة يدوية</SelectItem>
-                          {products?.map(product => (
-                            <SelectItem key={product.id} value={product.id.toString()}>
-                              {product.name} - {product.price} ر.س
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <ProductCombobox
+                        products={products}
+                        selectedProductId={form.watch(`items.${index}.productId`)}
+                        onSelect={(value) => handleProductChange(index, value)}
+                        data-testid={`select-product-${index}`}
+                      />
                     </div>
                     <div className="col-span-3">
                       <FormField
