@@ -77,13 +77,14 @@ async function seedAdminUser() {
       const newAdmin = await storage.createUser({
         username: adminUsername,
         password: hashedPassword,
-        permissions: ["invoices", "products", "clients", "expenses", "users"],
+        permissions: { invoices: true, products: true, clients: true, companies: true, expenses: true, reports: true, settings: true, users: true },
         ownerId: null,
+        isActive: true,
       });
       log(`Admin user created with ID: ${newAdmin.id}`);
     } else {
-      await storage.updateUser(existingAdmin.id, { password: hashedPassword });
-      log(`Admin password reset for ID: ${existingAdmin.id}`);
+      await storage.updateUser(existingAdmin.id, { password: hashedPassword, isActive: true });
+      log(`Admin password reset and activated for ID: ${existingAdmin.id}`);
     }
   } catch (error: any) {
     log(`Error seeding admin: ${error.message}`);
